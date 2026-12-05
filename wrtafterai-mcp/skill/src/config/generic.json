@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "wrtafterai": {
+      "url": "http://wrt.afterai:8443/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_TOKEN"
+      }
+    }
+  }
+}

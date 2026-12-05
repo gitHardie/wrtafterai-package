@@ -1,0 +1,164 @@
+/* LuCI compatibility - map upstream classes onto design primitives.
+   No new layout lives here.  If a plugin introduces an unknown structure,
+   tag it with data-wa-primitive in theme.js instead of adding page CSS. */
+
+.cbi-map { width: 100%; min-width: 0; margin: 0 0 var(--wa-gap); }
+.cbi-map > h2 { display: none; }
+.cbi-map-descr, .cbi-section-descr { margin: 0 0 var(--wa-gap); padding-bottom: var(--wa-gap-sm); border-bottom: 1px solid var(--wa-border); color: var(--wa-muted); font-size: 12px; }
+.cbi-map-descr:empty, .cbi-section-descr:empty { display: none; }
+
+.cbi-section {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+	min-inline-size: 0;
+	margin: 0 0 var(--wa-gap);
+	padding: var(--wa-card-pad);
+	background: var(--wa-surface);
+	border: 1px solid var(--wa-border);
+	border-radius: var(--wa-radius);
+	box-shadow: var(--wa-shadow);
+}
+.cbi-section > h3, .cbi-section-node > h3 { margin: 0 0 var(--wa-gap-sm); padding: 0 0 var(--wa-gap-sm); border-bottom: 1px solid var(--wa-border); font-size: 13px; font-weight: 500; }
+.cbi-section-node { width: 100%; margin: 0; }
+.cbi-section .cbi-section { margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.cbi-section > .cbi-section-table, .cbi-section > .table { margin: 0; }
+
+.cbi-value { display: grid; grid-template-columns: var(--wa-label-col) minmax(0, 1fr); gap: var(--wa-gap); align-items: start; width: 100%; padding: var(--wa-row-pad) 0; border-bottom: 1px solid var(--wa-border); }
+.cbi-value:last-child { border-bottom: 0; }
+.cbi-value-title { padding-top: 6px; color: var(--wa-text); font-size: 12px; font-weight: 500; }
+/* Only a field inside a form row wants 100%; inside a table cell the same
+   class must keep its natural width or the grid collapses to one letter. */
+.cbi-value-field { min-width: 0; }
+.cbi-value > .cbi-value-field { width: 100%; }
+.td.cbi-value-field, td.cbi-value-field { width: auto; min-width: var(--wa-cell-min); }
+.cbi-value-descr, .cbi-value-description { margin-top: 4px; color: var(--wa-muted); font-size: 11px; line-height: 1.45; }
+.cbi-value:has(> .cbi-section), .cbi-value:has(> .cbi-section-node), .cbi-value:has(> table),
+.cbi-value:has(> .cbi-value-field > .cbi-section), .cbi-value:has(> .cbi-value-field > .cbi-section-node), .cbi-value:has(> .cbi-value-field > table) { display: block; }
+.cbi-value > .cbi-section, .cbi-value > .cbi-section-node, .cbi-value > table,
+.cbi-value > .cbi-value-field, .cbi-value > .cbi-value-field > .cbi-section,
+.cbi-value > .cbi-value-field > .cbi-section-node, .cbi-value > .cbi-value-field > table { width: 100%; }
+.cbi-value:has(> .cbi-value-field > .cbi-section) > .cbi-value-title,
+.cbi-value:has(> .cbi-value-field > .cbi-section-node) > .cbi-value-title,
+.cbi-value:has(> .cbi-value-field > table) > .cbi-value-title { display: block; margin-bottom: var(--wa-gap); padding-top: 0; }
+
+/* Mixed form (tagged by theme.js): simple controls pair into two columns,
+   nested sections/tables keep the full row. */
+.cbi-section[data-wa-fields="mixed"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--wa-gap-lg); align-items: start; }
+.cbi-section[data-wa-fields="mixed"] > .cbi-value { grid-template-columns: minmax(96px, 132px) minmax(0, 1fr); border-bottom: 0; }
+.cbi-section[data-wa-fields="mixed"] > [data-wa-span="full"] { grid-column: 1 / -1; }
+.cbi-section[data-wa-fields="mixed"] > h3, .cbi-section[data-wa-fields="mixed"] > .cbi-section-descr,
+.cbi-section[data-wa-fields="mixed"] > .cbi-map-descr, .cbi-section[data-wa-fields="mixed"] > .cbi-title { grid-column: 1 / -1; }
+
+.cbi-section-table .cbi-input-text, .cbi-section-table .cbi-input-select, .cbi-section-table .cbi-input-password { max-width: none; min-width: 72px; }
+.cbi-dynlist { display: flex; flex-direction: column; gap: 4px; }
+.cbi-dynlist .item { display: flex; align-items: center; gap: 6px; }
+.cbi-dynlist .item::after { content: "×"; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: var(--wa-danger); cursor: pointer; }
+.cbi-filebrowser { display: none; }
+.cbi-filebrowser.open { display: block; }
+
+.cbi-page-actions { margin: 0; }
+.cbi-page-actions .cbi-button { min-width: 88px; }
+.cbi-page-actions .cbi-dropdown.cbi-button { min-width: 142px; height: var(--wa-control-height); overflow: visible; }
+.cbi-section-create { display: flex; gap: var(--wa-gap); margin-top: var(--wa-gap-sm); }
+.cbi-section-create .cbi-input-text { max-width: 320px; }
+
+table { width: 100%; border-collapse: collapse; }
+.table, .cbi-section-table { display: table; width: 100%; border-collapse: collapse; font-size: 12px; }
+.tr { display: table-row; }
+.th, .td { display: table-cell; padding: var(--wa-table-cell-padding); border-bottom: 1px solid var(--wa-border); vertical-align: middle; }
+.th { color: var(--wa-muted); font-size: 10px; font-weight: 500; text-align: left; letter-spacing: .02em; }
+.tr:hover > .td { background: var(--wa-surface-2); }
+.tr.table-titles > .th, .tr.cbi-section-table-titles > .th { background: var(--wa-surface-2); }
+.cbi-section-table-row[data-sid] { cursor: pointer; }
+.cbi-section-table-row.active > .td { background: var(--wa-surface-2); }
+/* break-word keeps min-content intact; anywhere lets a column shrink to 1ch. */
+.cbi-value-field[data-title] { overflow-wrap: break-word; }
+.cbi-rowstyle-1, .cbi-rowstyle-2 { background: var(--wa-surface-2); }
+.cbi-value-field.inactive { display: none; }
+.td.cbi-value-field { padding: 6px 8px; }
+table table td, .cbi-value-field table td { border: none; }
+.table.cbi-section-table input[type="password"], .table.cbi-section-table input[type="text"],
+.table.cbi-section-table textarea, .table.cbi-section-table select, .table.cbi-section-table .cbi-select { width: 100%; min-width: 0; max-width: none; }
+.table.cbi-section-table .td.cbi-section-table-cell { white-space: nowrap; text-align: right; }
+.th.cbi-section-actions, .td.cbi-section-actions { width: 1%; white-space: nowrap; text-align: right; vertical-align: middle; }
+.td.cbi-section-actions > * { display: flex; justify-content: flex-end; flex-wrap: nowrap; gap: 5px; }
+.td.cbi-section-actions > :not(.cbi-dropdown) > *, .td.cbi-section-actions > * > form > * { flex: 0 0 auto; margin: 0; }
+.td.cbi-section-actions > * > form { display: inline-flex; margin: 0; }
+.td.cbi-section-actions .btn, .td.cbi-section-actions .cbi-button { min-height: var(--wa-control-height-sm); min-width: 0; padding: 3px 8px; font-size: 11px; }
+.td.cbi-section-actions button + button { margin-left: 0; }
+
+.cbi-tabmenu { display: flex; gap: 3px; margin: 0 0 var(--wa-gap-sm); padding: 3px; overflow-x: auto; background: var(--wa-surface); border: 1px solid var(--wa-border); border-radius: var(--wa-radius-sm); list-style: none; }
+.cbi-tabmenu a, .cbi-tabmenu .cbi-tab { display: block; padding: 5px 10px; border-radius: 5px; color: var(--wa-muted); white-space: nowrap; font-size: 12px; }
+.cbi-tabmenu .active a, .cbi-tabmenu .active { color: var(--wa-accent); background: var(--wa-surface-2); }
+[data-tab-title]:not([data-tab-active="true"]) { display: none; }
+.cbi-tab-disabled { opacity: .5; }
+
+.network-status-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wa-min-object)), 1fr)); align-items: stretch; gap: var(--wa-gap); width: 100%; min-width: 0; }
+.ifacebox { display: flex; flex-direction: column; width: 100%; min-width: 0; margin: 0; overflow: visible; background: var(--wa-surface-2); border: 1px solid var(--wa-border); border-radius: var(--wa-radius); }
+.ifacebox-head { padding: 7px 10px; border-bottom: 1px solid var(--wa-border); border-radius: calc(var(--wa-radius) - 1px) calc(var(--wa-radius) - 1px) 0 0; background: var(--wa-surface-3); color: var(--wa-text); font-size: 12px; }
+.ifacebox-head.active { background: var(--wa-accent); color: var(--wa-accent-ink); }
+.ifacebox-body { display: flex; flex: 1; flex-direction: column; gap: var(--wa-gap); padding: 10px; text-align: left; min-width: 0; }
+.ifacebox-body > span { display: block; min-width: 0; line-height: 1.55; }
+.ifacebox-body > span strong { display: inline-block; min-width: 92px; color: var(--wa-muted); font-weight: 500; vertical-align: top; }
+.ifacebox-body > span .nowrap { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.ifacebox-body > div { display: flex; flex-wrap: wrap; gap: var(--wa-gap); min-width: 0; }
+.ifacebadge, .label, .badge, .zonebadge {
+	display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 20px; padding: 4px 8px;
+	border: 1px solid var(--wa-border); border-radius: var(--wa-radius-sm); background: var(--wa-surface);
+	color: var(--wa-text); font-size: 11px; line-height: 1.35; white-space: nowrap;
+}
+/* Device icons are fixed-size; only the surrounding card grows wider. */
+.ifacebox img, .ifacebox svg, .ifacebadge img, .ifacebadge svg {
+	width: var(--wa-icon-size);
+	height: var(--wa-icon-size);
+	flex: 0 0 var(--wa-icon-size);
+	max-width: none;
+	object-fit: contain;
+}
+.ifacebadge > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.network-status-table .ifacebadge, .ifacebadge.large { flex: 0 1 auto; max-width: 100%; }
+.zonebadge { color: var(--wa-text); background: var(--wa-surface-3); }
+.zonebadge input { width: 6em; }
+.ifacebadge-active { border-color: var(--wa-accent); font-weight: 500; }
+.ifacebadge > *, .ifacebadge.large > * { margin: 0; }
+#dsl_status_table .ifacebox-body span > strong { display: inline-block; min-width: 35%; }
+
+.label.notice { background: var(--wa-accent); border-color: var(--wa-accent); color: var(--wa-accent-ink); }
+.label.success, .badge.success { color: var(--wa-success); }
+.label.warning, .badge.warning { color: var(--wa-warning); }
+.label.error, .label.danger, .badge.error { color: var(--wa-danger); }
+
+.cbi-progressbar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--wa-surface-3); }
+.cbi-progressbar > div { height: 100%; background: var(--wa-accent); }
+/* Tooltip appearance is defined once in primitives.css (overlay primitive),
+   whose selectors already cover .cbi-tooltip-container / .cbi-tooltip / .left.
+   No second source of truth here. */
+.uci-change-list ins { color: var(--wa-success); text-decoration: none; }
+.uci-change-list del { color: var(--wa-danger); }
+
+.cbi-section-table-titles { font-weight: 500; }
+.cbi-section-table-descr .th { font-weight: 400; color: var(--wa-muted); }
+.cbi-section-table-descr.named::before, .cbi-section-table-row[data-title]::before { content: none; }
+.cbi-section-table-titles.named::before, .cbi-section-table-descr.named::before, .cbi-section-table-row[data-title]::before { border-top: 1px solid var(--wa-border); }
+.cbi-section-table-cell { white-space: nowrap; text-align: right; }
+.cbi-section-error { margin: 0 0 var(--wa-gap); padding: 8px 10px; border: 1px solid var(--wa-danger); border-radius: var(--wa-radius-sm); background: var(--wa-surface-2); }
+.cbi-section-error ul { margin: 0 0 0 18px; }
+.cbi-section-error ul li { color: var(--wa-danger); }
+.cbi-change-list { margin: 0; padding-left: 18px; font-family: var(--wa-mono); font-size: 11px; }
+.cbi-change-list li { margin: 2px 0; }
+
+form.inline { display: inline; margin-bottom: 0; }
+.hidden { display: none; }
+.fade-in { animation: wa-fade-in .18s ease-out; }
+@keyframes wa-fade-in { from { opacity: .25; } to { opacity: 1; } }
+.cbi-button-add, .cbi-button-edit, .cbi-button-option { background: var(--wa-surface-2); color: var(--wa-text); }
+.cbi-button-link { padding: 0; border: 0; background: transparent; color: var(--wa-accent); }
+[data-indicator][data-style="active"] { background: var(--wa-accent); color: var(--wa-accent-ink); }
+[data-clickable="true"] { cursor: pointer; }
+fieldset { margin: 0 0 var(--wa-gap); padding: var(--wa-card-pad); border: 1px solid var(--wa-border); border-radius: var(--wa-radius); }
+legend { padding: 0 6px; color: var(--wa-muted); font-size: 11px; }
+
+#modal_overlay { position: fixed; inset: 0; z-index: 100; display: none; overflow-y: auto; padding: 8vh 16px; background: rgba(0, 0, 0, .55); }
+body.modal-overlay-active #modal_overlay { display: block; }
+.modal { width: min(560px, 100%); margin: 0 auto; padding: var(--wa-card-pad); background: var(--wa-surface); border: 1px solid var(--wa-border); border-radius: var(--wa-radius); }

@@ -1,0 +1,14 @@
+{
+	"admin/system/admin/mcp": {
+		"title": "MCP 授权",
+		"order": 6,
+		"action": {
+			"type": "view",
+			"path": "wrtafterai/mcp"
+		},
+		"depends": {
+			"acl": [ "luci-app-wrtafterai-mcp" ],
+			"fs": { "/usr/bin/wrtafterai-mcp": "executable" }
+		}
+	}
+}

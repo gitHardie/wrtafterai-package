@@ -1,0 +1,18 @@
+{
+	"luci-app-wrtafterai-mcp": {
+		"description": "Manage WrtAfterAI MCP access tokens and service settings",
+		"read": {
+			"ubus": {
+				"wrtafterai_mcp": [ "token_list", "status" ],
+				"rc": [ "list" ]
+			},
+			"uci": [ "wrtafterai-mcp" ]
+		},
+		"write": {
+			"ubus": {
+				"wrtafterai_mcp": [ "token_add", "token_revoke", "restart" ]
+			},
+			"uci": [ "wrtafterai-mcp" ]
+		}
+	}
+}

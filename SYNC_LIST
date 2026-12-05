@@ -4,6 +4,7 @@
 # 变更记录：
 # - 2026-10-07 移除 luci-app-xunlei（闭源 binary 无维护，ImmortalWrt 25.12/apk 下无法可靠适配）
 # - 2026-10-07 项目由 rclaw 改名 wrtafterai，基座迁移至 ImmortalWrt 25.12（apk 原生）
+# - 2026-11-28 曾试加 kenzok8 版 luci-app-tailscale，因与官方 tailscale 包文件冲突改用官方 luci-app-tailscale-community
 
 # 应用插件
 luci-app-dockerman

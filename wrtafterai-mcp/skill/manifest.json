@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "file": "wrtafterai-mcp-skill-0.2.0.zip",
+  "sha256": "5dcdfc15291e7fee643a19c0764cd5d27c2c0cfece6623687d2c48cb924c2b38",
+  "tools": 44,
+  "platforms": [
+    "WorkBuddy",
+    "Claude Code",
+    "Coze",
+    "通用 MCP 客户端"
+  ]
+}

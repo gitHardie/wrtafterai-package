@@ -6,7 +6,9 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=wrtafterai-mcp
-PKG_VERSION:=0.1.0
+PKG_VERSION:=0.2.0
+# 配套 Skill 包版本，与 PKG_VERSION 保持一致；改版本后执行 skill/build.sh $(PKG_VERSION)
+SKILL_VERSION:=$(PKG_VERSION)
 PKG_RELEASE:=1
 PKG_MAINTAINER:=gitHardie <gitHardie@users.noreply.github.com>
 PKG_LICENSE:=MIT
@@ -27,7 +29,7 @@ define Package/$(PKG_NAME)
   SUBMENU:=Web Servers/Proxies
   TITLE:=WrtAfterAI MCP server (AI agent access to router)
   URL:=https://github.com/gitHardie/wrtafterai-package
-  DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle
+  DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle +luci-base
 endef
 
 define Package/$(PKG_NAME)/description
@@ -43,7 +45,7 @@ define Package/$(PKG_NAME)/conffiles
 endef
 
 define Build/Prepare
-	$(MKDIR) $(PKG_BUILD_DIR)
+	mkdir -p $(PKG_BUILD_DIR)
 	$(CP) $(CURDIR)/*.go $(CURDIR)/go.mod $(CURDIR)/go.sum $(PKG_BUILD_DIR)/
 	$(CP) $(CURDIR)/internal $(PKG_BUILD_DIR)/
 	$(CP) $(CURDIR)/vendor $(PKG_BUILD_DIR)/
@@ -55,6 +57,22 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) ./files/wrtafterai-mcp.init $(1)/etc/init.d/wrtafterai-mcp
 	$(INSTALL_CONF) ./files/wrtafterai-mcp.config $(1)/etc/config/wrtafterai-mcp
 	$(INSTALL_BIN) ./files/wrtafterai-mcp.uci-defaults $(1)/etc/uci-defaults/99-wrtafterai-mcp
+
+	# LuCI: 系统 -> 管理权 -> MCP 授权 tab
+	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
+	$(INSTALL_DATA) ./root/usr/share/luci/menu.d/luci-app-wrtafterai-mcp.json $(1)/usr/share/luci/menu.d/
+	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
+	$(INSTALL_DATA) ./root/usr/share/rpcd/acl.d/luci-app-wrtafterai-mcp.json $(1)/usr/share/rpcd/acl.d/
+	$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode
+	$(INSTALL_DATA) ./root/usr/share/rpcd/ucode/wrtafterai_mcp.uc $(1)/usr/share/rpcd/ucode/
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/wrtafterai
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/wrtafterai/mcp.js $(1)/www/luci-static/resources/view/wrtafterai/
+
+	# 配套多平台 Skill 包（LuCI 下载区直接取用）
+	$(INSTALL_DIR) $(1)/www/luci-static/wrtafterai/skill
+	$(INSTALL_DATA) ./skill/wrtafterai-mcp-skill-$(SKILL_VERSION).zip $(1)/www/luci-static/wrtafterai/skill/
+	$(INSTALL_DATA) ./skill/manifest.json $(1)/www/luci-static/wrtafterai/skill/
 endef
 
 $(eval $(call GoBinPackage,$(PKG_NAME)))
+$(eval $(call BuildPackage,$(PKG_NAME)))

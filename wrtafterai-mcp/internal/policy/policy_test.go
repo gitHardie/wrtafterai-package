@@ -97,6 +97,24 @@ func TestAllowedLevels(t *testing.T) {
 	}
 }
 
+func TestReplaceTokensTakesEffectImmediately(t *testing.T) {
+	p := testPolicy()
+	if _, ok, _ := p.Auth("5.5.5.5", "new-key"); ok {
+		t.Fatal("precondition: new key must not exist")
+	}
+	p.ReplaceTokens([]Token{{Name: "new", Key: "new-key", Level: LevelWrite}})
+	tok, ok, locked := p.Auth("5.5.5.5", "new-key")
+	if !ok || locked || tok == nil || tok.Name != "new" {
+		t.Fatalf("reloaded token not accepted: ok=%v locked=%v tok=%+v", ok, locked, tok)
+	}
+	if _, ok, _ := p.Auth("5.5.5.5", "key-ro"); ok {
+		t.Fatal("revoked token must be rejected after reload")
+	}
+	if p.Count() != 1 {
+		t.Fatalf("Count = %d, want 1", p.Count())
+	}
+}
+
 func TestParseLevel(t *testing.T) {
 	if ParseLevel("write") != LevelWrite {
 		t.Fatal("write should parse to write")

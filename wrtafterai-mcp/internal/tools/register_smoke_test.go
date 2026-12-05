@@ -8,7 +8,7 @@ import (
 )
 
 // TestRegisterAllListsAllTools 走真实 mcp.Server 注册 + 内存传输列举，
-// 验证 25 个工具（批1 12 个 + 批2 13 个）的 input/output struct 能通过 jsonschema 反射。
+// 验证 44 个工具（批1 12 + 批2 13 + 批3 19）的 input/output struct 能通过 jsonschema 反射。
 func TestRegisterAllListsAllTools(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, nil)
 	RegisterAll(server, &Deps{})
@@ -44,6 +44,14 @@ func TestRegisterAllListsAllTools(t *testing.T) {
 		"router.dns_config", "router.routes", "router.ping",
 		"router.service_status", "router.docker_containers",
 		"router.get_config", "router.wireless_config",
+		// 批3：只读增强
+		"router.disk_list", "router.disk_smart", "router.log_search", "router.log_stats",
+		// 批3：受控写
+		"router.disk_mount", "router.disk_unmount", "router.service_control",
+		"router.restart_network", "router.wifi_control", "router.set_static_lease",
+		"router.remove_static_lease", "router.block_device", "router.unblock_device",
+		"router.add_port_forward", "router.remove_port_forward", "router.set_dns_server",
+		"router.set_hostname", "router.set_config", "router.config_rollback",
 	}
 	if len(res.Tools) != len(want) {
 		t.Fatalf("tool count = %d, want %d: %v", len(res.Tools), len(want), keys(got))

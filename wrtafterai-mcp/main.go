@@ -16,11 +16,11 @@ func usage() {
 	fmt.Fprint(os.Stderr, `wrtafterai-mcp — AI router management MCP server
 
 Usage:
-  wrtafterai-mcp serve [--stdio]              run MCP server (HTTP by default)
-  wrtafterai-mcp token add <name> <level>     level: readonly|write
-  wrtafterai-mcp token list
+  wrtafterai-mcp serve [--http] [--stdio]     run MCP server (HTTP by default; --http is a no-op alias)
+  wrtafterai-mcp token add [name] <level>     level: readonly|write; name omitted -> agent_xxxx
+  wrtafterai-mcp token list [--json]          --json: masked list for LuCI
   wrtafterai-mcp token revoke <name>
-  wrtafterai-mcp setup                        one-time bootstrap (token+dns+card)
+  wrtafterai-mcp setup                        one-time bootstrap (dns+card; no token by default)
   wrtafterai-mcp tunnel quick                 temporary trycloudflare.com tunnel
   wrtafterai-mcp tunnel set <CF_TOKEN>        persistent named tunnel via cloudflared
   wrtafterai-mcp doctor                       self-check

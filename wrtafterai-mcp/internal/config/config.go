@@ -45,7 +45,8 @@ func Load() (*Config, error) {
 	if v := uc.get("server.tls"); v != "" {
 		cfg.TLS = v == "1" || v == "true"
 	}
-	if v := uc.get("server.audit"); v != "" {
+	if v := uc.get("server.audit"); v != "" && v != "1" {
+		// 旧版本把 audit 写成布尔 1，服务端实际需要路径；遇到旧值保留默认路径。
 		cfg.Audit = v
 	}
 	for name, tk := range uc.tokens {

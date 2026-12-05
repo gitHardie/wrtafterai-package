@@ -1,0 +1,68 @@
+/* Page patterns - thin adapters that only compose primitives for known LuCI views.
+   Anything unknown falls back to primitives via data-wa-primitive; never add
+   page-specific appearance here. */
+
+/* Status overview: peer cards in a six-track grid so three cards always fill a row. */
+.includes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wa-min-card)), 1fr)); align-items: stretch; gap: var(--wa-gap); }
+.includes:empty { display: none; }
+.includes > .cbi-section { margin: 0; }
+.includes.wa-status-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.includes.wa-status-grid > .cbi-section { grid-column: span 2; }
+.includes.wa-status-grid > [data-wa-span="full"] { grid-column: 1 / -1; }
+.includes > .wa-status-section { display: flex; flex-direction: column; }
+.includes > .wa-status-section > table { flex: 1 1 auto; height: 100%; }
+.includes > .wa-status-section > table tr { height: 0; }
+.includes .cbi-title h3 { display: flex; align-items: center; justify-content: space-between; gap: var(--wa-gap); }
+.includes .cbi-title h3 .label { flex: 0 0 auto; }
+.includes .table td:first-child { width: 38%; color: var(--wa-muted); }
+.includes .cbi-progressbar { margin-top: 5px; }
+.includes .ifacebadge { max-width: 100%; }
+
+/* System log: toolbar + console + action cluster. */
+.wa-log-view { display: flex; flex-direction: column; gap: var(--wa-gap); }
+.wa-log-filter-row { display: contents; }
+/* No clipping here: the console owns its own overflow, and overlays must
+   escape the card.  Clipping this container used to hide scroll content. */
+body[data-page^="admin-status-logs"] #content_syslog { padding: 0; }
+body[data-page^="admin-status-logs"] #content_syslog > .cbi-section-descr { margin: 0; padding: 10px 10px 0; border-bottom: 0; }
+body[data-page^="admin-status-logs"] .wa-log-toolbar { margin: 10px 10px 0; }
+body[data-page^="admin-status-logs"] .wa-log-actions { margin: 0 10px; }
+body[data-page^="admin-status-logs"] .wa-log-body { padding: 0 10px 10px; }
+/* Log polling rewrites textarea.rows on every tick; pin the box so neither
+   rows nor user resizing can grow the document and extend the page scrollbar. */
+body[data-page^="admin-status-logs"] #syslog {
+	height: var(--wa-console-h);
+	min-height: 320px;
+	max-height: var(--wa-console-max);
+	resize: none;
+}
+.wa-log-toolbar { margin: 0 0 var(--wa-gap-sm); }
+.wa-log-actions { display: flex; justify-content: flex-end; gap: var(--wa-gap); margin: 0 0 var(--wa-gap-sm); }
+.wa-log-body { min-width: 0; }
+
+/* Processes: fixed action column so three buttons stay on one line. */
+body[data-page^="admin-status-processes"] .table { table-layout: fixed; }
+body[data-page^="admin-status-processes"] .table th:nth-child(1), body[data-page^="admin-status-processes"] .table td:nth-child(1) { width: 64px; }
+body[data-page^="admin-status-processes"] .table th:nth-child(2), body[data-page^="admin-status-processes"] .table td:nth-child(2) { width: 104px; }
+body[data-page^="admin-status-processes"] .table th:nth-child(4), body[data-page^="admin-status-processes"] .table td:nth-child(4),
+body[data-page^="admin-status-processes"] .table th:nth-child(5), body[data-page^="admin-status-processes"] .table td:nth-child(5) { width: 72px; text-align: right; }
+body[data-page^="admin-status-processes"] .table th.cbi-section-actions, body[data-page^="admin-status-processes"] .table td.cbi-section-actions { width: 236px; }
+body[data-page^="admin-status-processes"] .table td:nth-child(3) { overflow-wrap: anywhere; }
+
+/* Alert banner uses the notice primitive. */
+.alert-message { margin: 0 0 var(--wa-gap-sm); padding: 8px 11px; border: 1px solid var(--wa-border); border-left-width: 3px; border-radius: var(--wa-radius-sm); background: var(--wa-surface-2); font-size: 12px; }
+.alert-message h4 { margin: 0 0 3px; }
+.alert-message p:last-child { margin-bottom: 0; }
+.alert-message.info { border-left-color: var(--wa-cyan); }
+.alert-message.success { border-left-color: var(--wa-success); }
+.alert-message.warning { border-left-color: var(--wa-warning); }
+.alert-message.error, .alert-message.danger { border-left-color: var(--wa-danger); }
+.alert-message.fade-out { opacity: 0; transition: opacity .2s ease; }
+
+/* Dashboard widgets already emit semantic classes; give them the metric shell. */
+.dashboard-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--wa-gap); }
+.dashboard-kpi { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--wa-surface-2); border: 1px solid var(--wa-border); border-radius: var(--wa-radius-sm); }
+.dashboard-kpi-value { font-family: var(--wa-mono); font-size: 18px; }
+.dashboard-kpi-text, .dashboard-kpi-sub { color: var(--wa-muted); font-size: 10px; }
+.dashboard-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--wa-gap); }
+.dashboard-net-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--wa-gap); }

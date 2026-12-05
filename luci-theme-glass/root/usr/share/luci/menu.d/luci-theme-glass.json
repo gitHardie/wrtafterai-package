@@ -9,7 +9,14 @@
 		"depends": {
 			"acl": [
 				"luci-theme-glass"
-			]
+			],
+			"uci": {
+				"luci": {
+					"main": {
+						"mediaurlbase": "/luci-static/glass"
+					}
+				}
+			}
 		}
 	}
 }

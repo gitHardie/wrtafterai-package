@@ -1,0 +1,61 @@
+{#
+ WrtAfterAI Quiet Intelligence theme - login page
+-#}
+
+{%
+	const boardinfo = ubus.call('system', 'board');
+	const hostname = striptags(boardinfo?.hostname ?? 'WrtAfterAI');
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" id="meta-theme-color" content="#0B0E14">
+	<title>{{ _('Authorization Required') }} - {{ hostname }}</title>
+	<link rel="icon" href="{{ media }}/img/wrtafterai.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
+	<script>
+	(function () {
+		var mode = 'auto';
+		try { mode = localStorage.getItem('wrtafterai-theme') || 'auto'; } catch (e) {}
+		if (mode !== 'dark' && mode !== 'light') mode = 'auto';
+		document.documentElement.dataset.theme = mode;
+	})();
+	</script>
+</head>
+<body class="wa-login-body">
+<button class="wa-theme-toggle wa-login-theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme">
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+</button>
+<main class="wa-login-wrap">
+	<section class="wa-login-card">
+		<img class="wa-login-logo" src="{{ media }}/img/wrtafterai.svg" alt="">
+		<p class="wa-login-eyebrow">WrtAfterAI</p>
+		<h1>{{ hostname }}</h1>
+		<p class="wa-login-subtitle">{{ _('Sign in to continue') }}</p>
+		{% if (fuser): %}
+		<div class="alert-message warning"><p>{{ _('Invalid username and/or password! Please try again.') }}</p></div>
+		{% endif %}
+		<form method="post">
+			<div class="wa-field">
+				<label for="luci_username">{{ _('Username') }}</label>
+				<input class="cbi-input-text" id="luci_username" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username">
+			</div>
+			<div class="wa-field">
+				<label for="luci_password">{{ _('Password') }}</label>
+				<input class="cbi-input-text" id="luci_password" type="password" name="luci_password" autocomplete="current-password">
+			</div>
+			<input type="submit" class="btn cbi-button cbi-button-apply wa-login-submit" value="{{ _('Log in') }}">
+		</form>
+		<p class="wa-login-footer">Quiet Intelligence · WrtAfterAI Theme</p>
+	</section>
+</main>
+<script src="{{ media }}/theme.js"></script>
+<script>
+	var pw = document.getElementById('luci_password');
+	if (pw) pw.focus();
+</script>
+</body>
+</html>

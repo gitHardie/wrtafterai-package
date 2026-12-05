@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gitHardie/wrtafterai-mcp/internal/audit"
@@ -22,21 +25,35 @@ import (
 func Run(args []string, version string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	stdio := fs.Bool("stdio", false, "serve over stdio (local CLI agents)")
-	dev := fs.Bool("dev", false, "dev mode: allow env-token WRT_MCP_DEV_TOKEN=level")
+	// HTTP 始终是默认传输；保留 --http 以兼容既有 init 脚本与文档。
+	httpMode := fs.Bool("http", true, "serve streamable HTTP (default)")
+	dev := fs.Bool("dev", false, "dev mode: allow env-token WRT_MCP_DEV_TOKEN=name=key:readonly|write")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if !*httpMode && !*stdio {
+		return fmt.Errorf("--http=false requires --stdio; HTTP is the default transport")
 	}
 
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
+	// dev token 不写 UCI，重载时必须保留，避免 SIGHUP 后失效
+	extraTokens := []policy.Token{}
 	if *dev {
-		if v := devToken(); v != "" {
-			name, key, _ := strings.Cut(v, "=")
-			cfg.Tokens = append(cfg.Tokens, policy.Token{Name: name, Key: key, Level: policy.ParseLevel(strings.SplitN(key, ":", 2)[1])})
+		if v := os.Getenv("WRT_MCP_DEV_TOKEN"); v != "" {
+			name, rest, ok := strings.Cut(v, "=")
+			key, lvl, ok2 := strings.Cut(rest, ":")
+			if !ok || !ok2 || name == "" || key == "" {
+				return fmt.Errorf("invalid WRT_MCP_DEV_TOKEN, expected name=key:readonly|write")
+			}
+			level := policy.ParseLevel(lvl)
+			extraTokens = append(extraTokens, policy.Token{Name: name, Key: key, Level: level})
+			log.Printf("dev token enabled: name=%s level=%s (do not use in production)", name, level)
 		}
 	}
+	cfg.Tokens = append(cfg.Tokens, extraTokens...)
 
 	auditLog, err := audit.New(cfg.Audit)
 	if err != nil {
@@ -44,18 +61,38 @@ func Run(args []string, version string) error {
 	}
 	pol := policy.New(cfg.Tokens)
 
+	// token 经 CLI/LuCI 写入 UCI 后发 SIGHUP，进程内立即生效，无需重启服务。
+	reload := make(chan os.Signal, 1)
+	signal.Notify(reload, syscall.SIGHUP)
+	go func() {
+		for range reload {
+			fresh, err := config.Load()
+			if err != nil {
+				log.Printf("token reload failed: %v", err)
+				continue
+			}
+			tokens := append(fresh.Tokens, extraTokens...)
+			pol.ReplaceTokens(tokens)
+			log.Printf("tokens reloaded: %d", len(tokens))
+		}
+	}()
+
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "wrtafterai-mcp",
 		Version: version,
 	}, nil)
 
-	deps := &tools.Deps{Audit: auditLog}
-	tools.RegisterSystem(server)
-	// 其余域由 tools.RegisterAll 收口（见 tools/registry.go 的 RegisterAll 实现）
+	deps := &tools.Deps{
+		Audit: auditLog,
+		Guard: &tools.Guard{Pol: pol, Audit: auditLog},
+	}
+	// 全部工具域由 RegisterAll 收口；system 域只注册一次。
 	tools.RegisterAll(server, deps)
 
 	if *stdio {
-		return server.Run(context.Background(), &mcp.StdioTransport{})
+		// stdio 是本机受信任通道，注入一个合成的 write 身份供工具级 ACL 校验。
+		ctx := policy.WithToken(context.Background(), &policy.Token{Name: "stdio", Level: policy.LevelWrite})
+		return server.Run(ctx, &mcp.StdioTransport{})
 	}
 
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server },
@@ -95,15 +132,11 @@ func authWrap(pol *policy.Policy, a *audit.Logger, next http.Handler) http.Handl
 			json401(w, "invalid token")
 			return
 		}
-		// token 身份透传给审计 middleware
-		r = r.WithContext(context.WithValue(r.Context(), tokenKey{}, t))
+		// token 身份透传给工具级 ACL 与审计 middleware
+		r = r.WithContext(policy.WithToken(r.Context(), t))
 		next.ServeHTTP(w, r)
 	})
 }
-
-type tokenKey struct{}
-
-func devToken() string { return "" } // 占位：dev 模式由环境变量直接注入（见 Run）
 
 func bearer(r *http.Request) string {
 	h := r.Header.Get("Authorization")
@@ -125,4 +158,3 @@ func portOf(listen string) string {
 	}
 	return "8443"
 }
-

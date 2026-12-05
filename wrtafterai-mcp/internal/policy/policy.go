@@ -45,17 +45,34 @@ func New(tokens []Token) *Policy {
 	return &Policy{tokens: tokens, fails: map[string]*failWindow{}}
 }
 
+// ReplaceTokens 原子替换当前 token 集合；SIGHUP 重载时调用。
+func (p *Policy) ReplaceTokens(tokens []Token) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.tokens = tokens
+}
+
+// Count 返回当前 token 数量。
+func (p *Policy) Count() int {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return len(p.tokens)
+}
+
 // Auth 按 key 查 token（constant-time）。locked=true 表示来源 IP 处于限速锁定期。
 func (p *Policy) Auth(ip, key string) (*Token, bool, bool) {
 	if p.isLocked(ip) {
 		return nil, false, true
 	}
+	p.mu.RLock()
 	for i := range p.tokens {
 		t := &p.tokens[i]
 		if subtle.ConstantTimeCompare([]byte(t.Key), []byte(key)) == 1 {
+			p.mu.RUnlock()
 			return t, true, false
 		}
 	}
+	p.mu.RUnlock()
 	p.recordFail(ip)
 	return nil, false, false
 }

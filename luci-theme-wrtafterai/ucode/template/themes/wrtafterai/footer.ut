@@ -1,0 +1,38 @@
+{#
+ WrtAfterAI Quiet Intelligence theme - main footer
+-#}
+
+{% if (!blank_page): %}
+		</div>
+	</div>
+</main>
+
+<footer class="wa-footer">
+	<span>WrtAfterAI · {{ version.distname }} {{ version.distversion }}</span>
+	<span class="wa-footer-sep">/</span>
+	<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ version.luciname }} {{ version.luciversion }}</a>
+</footer>
+
+<div class="wa-command-backdrop" id="command-palette" hidden>
+	<div class="wa-command-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+		<div class="wa-command-input-wrap">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+			<input id="command-input" type="text" autocomplete="off" placeholder="搜索页面或输入命令…">
+			<kbd>Esc</kbd>
+		</div>
+		<div class="wa-command-results" id="command-results"></div>
+		<div class="wa-command-hint">↑ ↓ 选择 · Enter 打开 · Esc 关闭</div>
+	</div>
+</div>
+{% endif %}
+
+<script src="{{ media }}/theme.js"></script>
+<script src="{{ resource }}/luci.js"></script>
+<script>
+	L.require('menu-wrtafterai');
+	L.require('status-wrtafterai');
+	if (history.scrollRestoration) history.scrollRestoration = 'manual';
+</script>
+{% if (js): %}<script>{{ js }}</script>{% endif %}
+</body>
+</html>

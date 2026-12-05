@@ -1,0 +1,52 @@
+/* Responsive boundaries - primitives reflow by attribute, not by page name. */
+@media (max-width: 1200px) {
+	:root { --wa-sidebar-width: 220px; --wa-content-padding: 12px; --wa-min-card: 280px; --wa-min-object: 340px; }
+	.wa-sidebar-brand { padding: 0 10px; }
+	.wa-brand-copy small { display: none; }
+}
+
+@media (max-width: 900px) {
+	#sidebar { transform: translateX(-100%); transition: transform .18s ease; }
+	#sidebar.open { transform: translateX(0); }
+	.wa-sidebar-overlay { position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, .45); }
+	.wa-sidebar-overlay.active { display: block; }
+	#header, #header-sub { left: 0; }
+	#content-wrap, .wa-footer { margin-left: 0; }
+	.wa-menu-toggle { display: inline-flex; }
+	#status-indicators, .wa-command-trigger span, .wa-command-trigger kbd { display: none; }
+	.includes.wa-status-grid { grid-template-columns: 1fr; }
+	.includes.wa-status-grid > .cbi-section { grid-column: 1 / -1; }
+	.wa-split { grid-template-columns: 1fr; }
+	[data-wa-cols="3"], [data-wa-cols="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.wa-form[data-wa-layout="paired"], .cbi-section[data-wa-fields="mixed"] { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+	:root { --wa-sidebar-width: 280px; --wa-content-padding: 10px; --wa-table-cell-padding: 6px 7px; --wa-control-w: 100%; --wa-console-h: 52vh; --wa-console-max: 520px; }
+	#content { padding: 10px var(--wa-content-padding) 24px; }
+	#header { padding: 0 10px; }
+	.wa-mode-tab { display: none; }
+	.cbi-value, .wa-field { grid-template-columns: 1fr; gap: 5px; }
+	.cbi-value-title, .wa-field > .wa-field-label { padding-top: 0; }
+	/* Never clip: dropdown overlays expand upward out of the action bar. */
+	.wa-action-bar { justify-content: flex-start; flex-wrap: wrap; overflow: visible; padding: 7px; }
+	.wa-action-bar .cbi-button, .wa-action-bar .cbi-dropdown.cbi-button { flex: 0 0 auto; min-width: 0; }
+	.cbi-section, .wa-panel { padding: 10px; }
+	.wa-toolbar { align-items: stretch; }
+	.wa-toolbar-item { flex: 1 1 100%; }
+	.wa-toolbar-item > input, .wa-toolbar-item > select { flex: 1 1 auto; width: auto; min-width: 0; }
+	.wa-grid, .includes, .cbi-section[data-wa-fields="mixed"] { grid-template-columns: 1fr; }
+	[data-wa-cols="2"], [data-wa-cols="3"], [data-wa-cols="4"] { grid-template-columns: 1fr; }
+	/* Side-anchored popovers have no room to the left on phones. */
+	.wa-overlay.left, .cbi-tooltip.left { left: 50%; right: auto; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
+	.wa-footer { flex-wrap: wrap; padding: 8px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		scroll-behavior: auto !important;
+		transition-duration: .01ms !important;
+		animation-duration: .01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}

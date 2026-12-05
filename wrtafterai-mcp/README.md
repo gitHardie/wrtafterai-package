@@ -8,12 +8,9 @@
 
 1. 默认配置写入（`0.0.0.0:8443`，审计开启）
 2. 局域网域名解析：`wrt.afterai` → 路由器 LAN IP
-3. 生成初始管理 token，保存在 **`/root/wrtafterai-mcp-token.txt`**
+3. **不预置任何密钥**；在 LuCI「系统 → 管理权 → MCP 授权」按需生成
 
 ```sh
-# 查看初始 token
-cat /root/wrtafterai-mcp-token.txt
-
 # 体检：确认一切就绪
 wrtafterai-mcp doctor
 ```
@@ -24,20 +21,24 @@ wrtafterai-mcp doctor
 
 - URL：`http://wrt.afterai:8443/mcp`（局域网）或隧道地址（见下）
 - 认证：`Authorization: Bearer <你的token>`
-- 单 Agent 用 readonly token 更安全；管理类 Skill 用 write token
+- 面板生成时**默认 write**；仅查询场景可手动选 readonly
 
 ## Token 管理
 
 ```sh
 wrtafterai-mcp token list                  # 查看所有 token（密钥打码）
-wrtafterai-mcp token add alice readonly    # 给家人/演示 agent 发只读 token
-wrtafterai-mcp token add admin write       # 管理级 token
+wrtafterai-mcp token list --json           # LuCI 后端使用的脱敏 JSON
+wrtafterai-mcp token add alice readonly    # 指定名称创建只读 token
+wrtafterai-mcp token add readonly          # 名称留空自动生成 agent_xxxxxxxx
 wrtafterai-mcp token revoke alice          # 吊销
 ```
 
-- **readonly**：全部查询工具（接口/WAN/无线/客户端/连接数/流量/DHCP/防火墙/日志）
-- **write**：另含受控写操作（uci 白名单 + 两步确认，M1 提供）
+- 名称只能是字母、数字、下划线（UCI 节名限制），不能叫 `server`
+- **readonly**：29 个只读工具（接口/WAN/无线/客户端/流量/DHCP/防火墙/日志/SMART）
+- **write**：另含 15 个受控写工具（服务/网络/WiFi/租约/转发/DNS/主机名/UCI 白名单/磁盘挂载），
+  服务端强制白名单 + 干跑预览 + 二次确认 + 自动备份，不提供任意 shell
 - 连续 5 次认证失败自动锁定 15 分钟；所有调用进审计日志
+- 新增/吊销后会向运行中的服务发 `SIGHUP`，**立即生效，无需重启**
 
 ## 远程访问（Cloudflare Tunnel）
 
@@ -57,9 +58,9 @@ wrtafterai-mcp tunnel set <CF_TUNNEL_TOKEN>
 wrtafterai-mcp setup --domain wrt.afterai
 ```
 
-交互式完成：server 段检查 → 域名解析 → 初始 token → 接入卡片打印。
+完成：server 段检查 → 域名解析 → 接入卡片打印（不生成 token）。
 
-## 工具清单（M0 已实现 25 个，全部只读）
+## 工具清单（44 个：29 只读 + 15 受控写）
 
 **核心网络与设备**
 
@@ -96,12 +97,52 @@ wrtafterai-mcp setup --domain wrt.afterai
 | `router.get_config` | uci 配置只读查询（敏感字段脱敏） |
 | `router.wireless_config` | WiFi 配置（SSID/信道/加密，密码脱敏） |
 
-规划中（批3 评估）：周边信道扫描、VPN/代理状态、外置盘 SMART 健康、apk 可升级包列表。M1 受控写：uci 白名单两步确认、按 MAC 断网、端口转发。
+**硬盘与日志分析（只读）**
+
+| 工具 | 说明 |
+| --- | --- |
+| `router.disk_list` | 块设备、分区、文件系统与挂载点 |
+| `router.disk_smart` | SMART 健康与设备信息（需 smartmontools） |
+| `router.log_search` | 按关键字/级别/服务过滤系统日志 |
+| `router.log_stats` | 日志级别统计与 Top 来源 |
+
+**受控写工具（write token + 干跑 + 二次确认）**
+
+`router.disk_mount` / `router.disk_unmount` / `router.service_control` / `router.restart_network` /
+`router.wifi_control` / `router.set_static_lease` / `router.remove_static_lease` /
+`router.block_device` / `router.unblock_device` / `router.add_port_forward` /
+`router.remove_port_forward` / `router.set_dns_server` / `router.set_hostname` /
+`router.set_config` / `router.config_rollback`
+
+所有写工具第一次调用只返回 `change_id` 与摘要；第二次带 `confirm=true` 才执行，`change_id` 5 分钟有效且只用一次。
+不提供任意 shell、任意 uci、reboot、格式化或 apk 增删。
 
 ## 传输模式
 
-- **HTTP（默认）**：`wrtafterai-mcp serve --http`，Streamable HTTP + Bearer 认证，供局域网/隧道接入
+- **HTTP（默认）**：`wrtafterai-mcp serve`，Streamable HTTP + Bearer 认证，供局域网/隧道接入
+  （`--http` 作为兼容别名仍可使用，但无实际作用）
 - **stdio**：`wrtafterai-mcp serve --stdio`，本机 CLI Agent 场景
+
+## LuCI 管理入口
+
+固件中启用本包后，进入 **系统 → 管理权 → MCP 授权** tab，可以：
+
+- 查看服务运行状态、健康检查、版本与接入地址
+- 一键生成密钥（只读 / 读写，名称可留空自动生成），**完整密钥仅显示一次**，列表只展示脱敏值
+- 吊销密钥、重启服务
+- 修改监听地址、域名、审计路径、启用开关并保存
+- 下载**多平台通用 Skill 包**（WorkBuddy / Claude Code / Coze / 通用 MCP 客户端），
+  内含 SKILL.md、44 个工具清单、配置示例与 token 安全说明
+
+默认没有密钥。面板生成时默认 write（可改 readonly），生成后立即写入 UCI 并对运行中的服务生效，刷新页面即可看到脱敏项。
+
+命令行等价操作：
+
+```sh
+wrtafterai-mcp token add office_agent readonly
+wrtafterai-mcp token list
+wrtafterai-mcp token revoke office_agent
+```
 
 ## 开发
 

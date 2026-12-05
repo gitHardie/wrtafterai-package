@@ -1,0 +1,10 @@
+{
+	"luci-theme-wrtafterai": {
+		"description": "Grant access for WrtAfterAI theme status indicators",
+		"read": {
+			"ubus": {
+				"system": [ "info" ]
+			}
+		}
+	}
+}

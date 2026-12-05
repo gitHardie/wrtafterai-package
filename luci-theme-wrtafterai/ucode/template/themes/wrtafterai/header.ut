@@ -1,0 +1,95 @@
+{#
+ WrtAfterAI Quiet Intelligence theme - main header
+-#}
+
+{%
+	import { readfile } from 'fs';
+	import { getuid, getspnam } from 'luci.core';
+
+	const theme_version = trim(readfile('/usr/share/ucode/luci/template/themes/wrtafterai/version')) ?? '0.3.1';
+	const boardinfo = ubus.call('system', 'board');
+	const hostname = striptags(boardinfo?.hostname ?? 'WrtAfterAI');
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" id="meta-theme-color" content="#0B0E14">
+	<title>{{ hostname }}{{ node?.title ? ` - ${striptags(node.title)}` : '' }} - LuCI</title>
+	<link rel="icon" href="{{ media }}/img/wrtafterai.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
+	<script>
+	(function () {
+		var mode = 'auto';
+		try { mode = localStorage.getItem('wrtafterai-theme') || 'auto'; } catch (e) {}
+		if (mode !== 'dark' && mode !== 'light') mode = 'auto';
+		document.documentElement.dataset.theme = mode;
+	})();
+	</script>
+	{% if (node?.css): %}
+	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+	{% endif %}
+	{% if (css): %}
+	<style>{{ css }}</style>
+	{% endif %}
+	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+	<script src="{{ resource }}/cbi.js"></script>
+</head>
+<body class="lang_{{ dispatcher.lang }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+{% if (!blank_page): %}
+<div class="wa-sidebar-overlay" id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+	<div class="wa-sidebar-brand">
+		<a href="{{ dispatcher.build_url('admin') }}" class="wa-brand-link">
+			<img src="{{ media }}/img/wrtafterai.svg" alt="">
+			<span class="wa-brand-copy">
+				<strong>WrtAfterAI</strong>
+				<small>Quiet Intelligence</small>
+			</span>
+		</a>
+	</div>
+	<nav class="wa-sidebar-nav" id="sidebar-nav"></nav>
+	<div class="wa-sidebar-footer">
+		<span>WrtAfterAI Theme v{{ theme_version }}</span>
+	</div>
+</aside>
+
+<header id="header">
+	<button class="wa-menu-toggle" id="menu-toggle" type="button" aria-label="Toggle navigation">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+	</button>
+	<nav id="header-nav"><span class="wa-header-title" id="header-title"></span></nav>
+	<div id="header-tabs"></div>
+	<div id="status-indicators"></div>
+	<div class="wa-header-actions">
+		<button class="wa-command-trigger" id="command-trigger" type="button" aria-label="Open command palette">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+			<span>搜索</span><kbd>Ctrl K</kbd>
+		</button>
+		<button class="wa-theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+		</button>
+		<div id="indicators"></div>
+	</div>
+</header>
+
+<nav id="header-sub"></nav>
+
+<main id="content-wrap">
+	<div id="content">
+		<div id="maincontent">
+			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+			<div class="alert-message warning">
+				<h4>{{ _('No password set!') }}</h4>
+				<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+				{% if (dispatcher.lookup('admin/system/admin')): %}
+				<div class="right"><a class="btn cbi-button-positive" href="{{ dispatcher.build_url('admin/system/admin') }}">{{ _('Go to password configuration...') }}</a></div>
+				{% endif %}
+			</div>
+			{% endif %}
+			<noscript><div class="alert-message warning"><p>{{ _('JavaScript is required for LuCI to work properly.') }}</p></div></noscript>
+{% endif %}

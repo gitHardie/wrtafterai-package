@@ -46,11 +46,14 @@ for pkg in $PACKAGES; do
 done
 
 echo "[3/5] 清理已移除的包..."
-for d in "$SCRIPT_DIR"/*/; do
-    pkg=$(basename "$d")
-    if ! grep -qx "$pkg" "$SYNC_LIST"; then
-        echo "  删除: $pkg (不在 SYNC_LIST)"
-        rm -rf "$d"
+# 与 CI 的 Prune 保持一致：只处理「曾由同步脚本管理过、现已从 SYNC_LIST
+# 移除」的包目录，不遍历删除所有目录。自研包（luci-theme-wrtafterai /
+# wrtafterai-mcp）与仓库基础设施不在 MANAGED 中，永远不会被误删。
+MANAGED="luci-app-dockerman luci-app-netdata luci-app-openclash luci-app-softethervpn luci-app-vlmcsd luci-theme-glass luci-app-xunlei"
+for pkg in $MANAGED; do
+    if [ -d "$pkg" ] && ! grep -qx "$pkg" "$SYNC_LIST"; then
+        echo "  删除已移除的同步包: $pkg"
+        rm -rf "$pkg"
     fi
 done
 

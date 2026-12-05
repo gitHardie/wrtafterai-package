@@ -96,6 +96,19 @@ wrtafterai-mcp.server.listen='1.2.3.4:1'
 	}
 }
 
+func TestLoadUCILegacyAuditFlagFallback(t *testing.T) {
+	withFakeUCI(t, []byte(`wrtafterai-mcp.server.audit='1'
+`), nil)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Audit != Default().Audit || cfg.Audit == "1" {
+		t.Fatalf("legacy audit flag must fall back to default path, got %q", cfg.Audit)
+	}
+}
+
 func TestLoadUCIUnknownLevelDefaultsReadonly(t *testing.T) {
 	withFakeUCI(t, []byte(`wrtafterai-mcp.weird=token
 wrtafterai-mcp.weird.key='k1'

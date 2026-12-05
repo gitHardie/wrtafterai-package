@@ -7,13 +7,17 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gitHardie/wrtafterai-mcp/internal/backend"
+	"github.com/gitHardie/wrtafterai-mcp/internal/config"
 	"github.com/gitHardie/wrtafterai-mcp/internal/policy"
 )
 
@@ -35,44 +39,124 @@ func randKey() string {
 	return hex.EncodeToString(b)
 }
 
+// UCI 节名只允许字母、数字和下划线；短横线会让 uci set 报 Invalid argument。
+var tokenNameRE = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
+
+func validName(name string) bool {
+	return name != "server" && tokenNameRE.MatchString(name)
+}
+
+// autoName 在面板未填名称时生成可读且唯一的短名。
+func autoName() string {
+	b := make([]byte, 4)
+	rand.Read(b)
+	return "agent_" + hex.EncodeToString(b)
+}
+
+// reloadDaemon 通知运行中的服务重新读取 UCI token；未运行时静默跳过。
+// 关键：pidof 会按进程名匹配，执行本命令的 CLI 自身也叫 wrtafterai-mcp，
+// 必须排除自身 PID，否则 SIGHUP 会杀死 CLI 自己，导致写库成功但退出码为 129。
+func reloadDaemon() {
+	out, err := exec.Command("/bin/pidof", "wrtafterai-mcp").Output()
+	if err != nil {
+		out, err = exec.Command("pidof", "wrtafterai-mcp").Output()
+		if err != nil {
+			return
+		}
+	}
+	for _, pid := range daemonPids(string(out), os.Getpid()) {
+		_ = syscall.Kill(pid, syscall.SIGHUP)
+	}
+}
+
+// daemonPids 解析 pidof 输出；跳过自身 PID（CLI 与 daemon 同名，pidof 会匹配到 CLI）、
+// 无效值以及 PID 1（init），避免给错误目标发信号。
+func daemonPids(out string, self int) []int {
+	var pids []int
+	for _, s := range strings.Fields(out) {
+		var pid int
+		if _, err := fmt.Sscanf(s, "%d", &pid); err == nil && pid > 1 && pid != self {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+func maskKey(key string) string {
+	if key == "" || len(key) < 12 {
+		return "••••••"
+	}
+	return key[:6] + "…" + key[len(key)-6:]
+}
+
 // ---- token ----
 
 // TokenCmd 处理 token add/list/revoke。
 func TokenCmd(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: wrtafterai-mcp token add <name> <level> | list | revoke <name>")
+		return fmt.Errorf("usage: wrtafterai-mcp token add [name] [level] | list [--json] | revoke <name>")
 	}
 	switch args[0] {
 	case "add":
-		if len(args) < 3 {
-			return fmt.Errorf("usage: token add <name> <level=readonly|write>")
+		if len(args) < 2 {
+			return fmt.Errorf("usage: token add [name] [level=write|readonly]")
 		}
-		name, lvl := args[1], policy.ParseLevel(args[2])
-		if name == "server" {
-			return fmt.Errorf("reserved name")
+		// 兼容旧用法 add <name> <level>；名称留空则自动生成。
+		// 默认级别为 write（管理 Skill 场景）；仅需查询时显式传 readonly。
+		name := args[1]
+		lvlArg := "write"
+		if len(args) >= 3 {
+			lvlArg = args[2]
+		} else if name == "readonly" || name == "write" {
+			// token add write → 自动生成名称，按指定级别创建
+			lvlArg = name
+			name = autoName()
+		}
+		if !validName(name) {
+			return fmt.Errorf("名称须为 1-32 位字母、数字或下划线，且不能为 server")
+		}
+		lvl := policy.ParseLevel(lvlArg)
+		if lvlArg != string(policy.LevelWrite) && lvlArg != string(policy.LevelReadonly) {
+			return fmt.Errorf("权限级别只能是 readonly 或 write")
 		}
 		key := randKey()
 		if err := uciOK("set", fmt.Sprintf("%s.%s=token", uciPkg, name)); err != nil {
 			return fmt.Errorf("uci set (uci 可用? 是则在路由器上执行): %w", err)
 		}
-		if err := uciOK("set", fmt.Sprintf("%s.%s.key='%s'", uciPkg, name, key)); err != nil {
+		// exec 不走 shell，值不能自带引号，否则 UCI 会把引号存进密钥本身
+		if err := uciOK("set", fmt.Sprintf("%s.%s.key=%s", uciPkg, name, key)); err != nil {
 			return err
 		}
-		if err := uciOK("set", fmt.Sprintf("%s.%s.level='%s'", uciPkg, name, lvl)); err != nil {
+		if err := uciOK("set", fmt.Sprintf("%s.%s.level=%s", uciPkg, name, lvl)); err != nil {
 			return err
 		}
 		if err := uciOK("commit", uciPkg); err != nil {
 			return err
 		}
+		reloadDaemon()
 		fmt.Printf("token created\n  name : %s\n  level: %s\n  key  : %s\n", name, lvl, key)
 		fmt.Println("把 key 填入 Agent 平台 MCP 配置的 Authorization: Bearer <key>（Coze: Service token/Header）")
 		return nil
 	case "list":
-		out, err := uci("-q", "show", uciPkg)
+		cfg, err := config.Load()
 		if err != nil {
 			return err
 		}
-		fmt.Println(out)
+		if len(args) > 1 && args[1] == "--json" {
+			type item struct {
+				Name      string `json:"name"`
+				Level     string `json:"level"`
+				KeyMasked string `json:"key_masked"`
+			}
+			items := make([]item, 0, len(cfg.Tokens))
+			for _, t := range cfg.Tokens {
+				items = append(items, item{t.Name, string(t.Level), maskKey(t.Key)})
+			}
+			return json.NewEncoder(os.Stdout).Encode(map[string]any{"success": true, "tokens": items})
+		}
+		for _, t := range cfg.Tokens {
+			fmt.Printf("%s\t%s\t%s\n", t.Name, t.Level, maskKey(t.Key))
+		}
 		return nil
 	case "revoke":
 		if len(args) < 2 {
@@ -81,7 +165,11 @@ func TokenCmd(args []string) error {
 		if err := uciOK("delete", fmt.Sprintf("%s.%s", uciPkg, args[1])); err != nil {
 			return err
 		}
-		return uciOK("commit", uciPkg)
+		if err := uciOK("commit", uciPkg); err != nil {
+			return err
+		}
+		reloadDaemon()
+		return nil
 	default:
 		return fmt.Errorf("unknown token subcommand %q", args[0])
 	}
@@ -108,19 +196,13 @@ func SetupCmd(args []string, version string) error {
 		if err := uciOK("set", uciPkg+".server=server"); err != nil {
 			return fmt.Errorf("无法写 uci（请在路由器上执行）: %w", err)
 		}
-		uciOK("set", uciPkg+".server.listen='0.0.0.0:"+port+"'")
-		uciOK("set", uciPkg+".server.domain='"+domain+"'")
+		uciOK("set", uciPkg+".server.listen=0.0.0.0:"+port)
+		uciOK("set", uciPkg+".server.domain="+domain)
 		uciOK("commit", uciPkg)
 	}
 
-	// 2. 首个 token（缺省 admin/readonly）
-	existing, _ := uci("-q", "show", uciPkg)
-	if !strings.Contains(existing, "=token") {
-		fmt.Println("→ 生成首个接入 token：")
-		if err := TokenCmd([]string{"add", "admin", "readonly"}); err != nil {
-			return err
-		}
-	}
+	// 2. 默认不生成 token；由 LuCI「系统 → 管理权 → MCP 授权」面板按需生成
+	fmt.Println("→ 默认无密钥，请在 LuCI「系统 → 管理权 → MCP 授权」生成")
 
 	// 3. dnsmasq 局域网域名解析 wrt.afterai -> LAN IP
 	lanIP := ""
@@ -135,7 +217,7 @@ func SetupCmd(args []string, version string) error {
 	if lanIP != "" {
 		target := fmt.Sprintf("/%s/%s", domain, lanIP)
 		if out, _ := uci("-q", "get", "dhcp.@dnsmasq[0]"); out != "" {
-			uciOK("add_list", "dhcp.@dnsmasq[0].address='"+target+"'")
+			uciOK("add_list", "dhcp.@dnsmasq[0].address="+target)
 			uciOK("commit", "dhcp")
 			_ = exec.Command("/etc/init.d/dnsmasq", "restart").Run()
 			fmt.Printf("→ 已写入局域网解析: %s -> %s（dnsmasq 已重启）\n", domain, lanIP)
@@ -156,7 +238,7 @@ func SetupCmd(args []string, version string) error {
  接入 Coze（局域网内/自建）:
    1) 资源库 → 新建插件 → 基于 MCP
    2) MCP 服务地址: %s
-   3) 授权: Service token → Header → Authorization = <上面生成的 key>
+   3) 授权: Service token → Header → Authorization = <面板生成的 key>
  接入 WorkBuddy:
    mcp.json → {"mcpServers":{"wrtafterai":{"type":"http","url":"%s","headers":{"Authorization":"Bearer <key>"}}}}
 
@@ -205,7 +287,7 @@ func TunnelCmd(args []string) error {
 		if err := uciOK("set", "cloudflared.global=cloudflared"); err != nil {
 			return fmt.Errorf("写 cloudflared uci 失败: %w", err)
 		}
-		uciOK("set", "cloudflared.global.token='"+args[1]+"'")
+		uciOK("set", "cloudflared.global.token="+args[1])
 		uciOK("commit", "cloudflared")
 		for _, a := range [][]string{{"enable", "cloudflared"}, {"restart", "cloudflared"}} {
 			_ = exec.Command("/etc/init.d/cloudflared", a...).Run()
@@ -229,11 +311,11 @@ func DoctorCmd(version string) error {
 	check("/proc/net/nf_conntrack", func() error { _, err := backend.GetConntrackStats(); return err })
 	check("/tmp/dhcp.leases", func() error { _, err := backend.DHCPLeases(); return err })
 	check("审计文件", func() error { _, err := os.Stat("/tmp/wrtafterai-mcp/audit.jsonl"); return err })
-	out, _ := uci("-q", "show", uciPkg)
-	n := strings.Count(out, "=token")
+	cfg, _ := config.Load()
+	n := len(cfg.Tokens)
 	fmt.Printf("  [info] 已配置 token: %d 个\n", n)
 	if n == 0 {
-		fmt.Println("  [hint] 尚无 token，运行: wrtafterai-mcp setup")
+		fmt.Println("  [hint] 尚无 token，在 LuCI「系统 → 管理权 → MCP 授权」生成，或运行: wrtafterai-mcp token add readonly")
 	}
 	return nil
 }

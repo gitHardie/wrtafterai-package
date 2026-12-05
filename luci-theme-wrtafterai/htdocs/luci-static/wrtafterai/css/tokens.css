@@ -1,0 +1,170 @@
+/* WrtAfterAI Quiet Intelligence - design tokens and base reset */
+:root {
+	--wa-bg: #F5F7FA;
+	--wa-surface: #FFFFFF;
+	--wa-surface-2: #EEF1F5;
+	--wa-surface-3: #E4E9F0;
+	--wa-text: #0B0E14;
+	--wa-muted: #5B6472;
+	--wa-border: #D8DEE7;
+	--wa-border-strong: #B8C2D0;
+	--wa-accent: #FF7A29;
+	--wa-accent-ink: #0B0E14;
+	--wa-cyan: #2DD4FF;
+	--wa-cyan-ink: #0B0E14;
+	--wa-danger: #C93B3B;
+	--wa-success: #1F7A4D;
+	--wa-warning: #A86500;
+
+	--wa-font: Inter, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+	--wa-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+	--wa-font-size: 13px;
+	--wa-line-height: 1.45;
+
+	--wa-space-1: 4px;
+	--wa-space-2: 8px;
+	--wa-space-3: 12px;
+	--wa-space-4: 16px;
+	--wa-space-5: 24px;
+
+	--wa-radius-sm: 6px;
+	--wa-radius: 10px;
+	--wa-radius-lg: 14px;
+	--wa-sidebar-width: 240px;
+	--wa-sidebar-gap: 8px;
+	--wa-header-height: 48px;
+	--wa-subnav-height: 36px;
+	--wa-content-padding: 16px;
+	--wa-control-height: 32px;
+	--wa-control-height-sm: 28px;
+	--wa-table-cell-padding: 7px 10px;
+	--wa-shadow: none;
+
+	--wa-gap: 12px;
+	--wa-gap-lg: 16px;
+	--wa-gap-sm: 8px;
+	--wa-card-pad: 12px;
+	--wa-row-pad: 9px;
+	--wa-label-col: minmax(120px, 200px);
+	--wa-min-object: 360px;
+	--wa-min-card: 300px;
+	--wa-control-w: 320px;
+	--wa-control-w-sm: 136px;
+	--wa-console-h: 58vh;
+	--wa-console-max: 720px;
+	--wa-multiline-h: 240px;
+	--wa-table-min: 720px;
+	--wa-cell-min: 96px;
+	--wa-overlay-w: min(420px, calc(100vw - 24px));
+	--wa-icon-size: 24px;
+}
+
+:root[data-wa-density="compact"] {
+	--wa-gap: 8px;
+	--wa-gap-lg: 12px;
+	--wa-gap-sm: 6px;
+	--wa-card-pad: 10px;
+	--wa-row-pad: 6px;
+	--wa-table-cell-padding: 5px 8px;
+	--wa-control-height: 28px;
+	--wa-control-height-sm: 25px;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--wa-bg: #0B0E14;
+		--wa-surface: #121722;
+		--wa-surface-2: #18202D;
+		--wa-surface-3: #222C3C;
+		--wa-text: #F5F7FA;
+		--wa-muted: #9AA6B8;
+		--wa-border: #273142;
+		--wa-border-strong: #3A485E;
+		--wa-danger: #FF6B6B;
+		--wa-success: #59C48D;
+		--wa-warning: #F0B45B;
+		--wa-shadow: none;
+	}
+}
+
+:root[data-theme="dark"] {
+	--wa-bg: #0B0E14;
+	--wa-surface: #121722;
+	--wa-surface-2: #18202D;
+	--wa-surface-3: #222C3C;
+	--wa-text: #F5F7FA;
+	--wa-muted: #9AA6B8;
+	--wa-border: #273142;
+	--wa-border-strong: #3A485E;
+	--wa-danger: #FF6B6B;
+	--wa-success: #59C48D;
+	--wa-warning: #F0B45B;
+	--wa-shadow: none;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+	background: var(--wa-bg);
+	font-size: var(--wa-font-size);
+	color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+	margin: 0;
+	background: var(--wa-bg);
+	color: var(--wa-text);
+	font-family: var(--wa-font);
+	font-size: var(--wa-font-size);
+	line-height: var(--wa-line-height);
+	-webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--wa-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; }
+svg { vertical-align: middle; }
+
+h1, h2, h3, h4, h5, h6 {
+	margin: 0;
+	font-weight: 500;
+	line-height: 1.3;
+}
+h1 { font-size: 20px; }
+h2 { font-size: 17px; }
+h3 { font-size: 14px; }
+h4 { font-size: 13px; }
+p { margin: 0 0 var(--wa-space-2); }
+ul, ol { margin: 0 0 var(--wa-space-2); padding-left: 20px; }
+code, pre, kbd { font-family: var(--wa-mono); }
+kbd {
+	padding: 1px 5px;
+	border: 1px solid var(--wa-border);
+	border-radius: 4px;
+	background: var(--wa-surface-2);
+	color: var(--wa-muted);
+	font-size: 10px;
+}
+::selection { background: var(--wa-accent); color: var(--wa-accent-ink); }
+::placeholder { color: var(--wa-muted); opacity: .78; }
+:focus-visible { outline: 2px solid var(--wa-cyan); outline-offset: 2px; }
+
+hr {
+	height: 1px;
+	margin: var(--wa-space-3) 0;
+	border: 0;
+	background: var(--wa-border);
+}
+
+.left { text-align: left !important; }
+.right { text-align: right !important; }
+.center { text-align: center !important; }
+.top { vertical-align: top !important; }
+.middle { vertical-align: middle !important; }
+.bottom { vertical-align: bottom !important; }
+.nowrap:not(span) { white-space: nowrap; }
+.hide-xs { display: inline; }
+.spinning { animation: wa-spin .9s linear infinite; }
+@keyframes wa-spin { to { transform: rotate(360deg); } }

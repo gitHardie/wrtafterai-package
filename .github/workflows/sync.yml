@@ -56,13 +56,14 @@ jobs:
       - name: Prune Removed Packages
         shell: bash
         run: |
-          # 删除仓库中已不在 SYNC_LIST 的包目录（如已移除的 luci-app-xunlei）
-          KEEP="SYNC_LIST:README.md:apk-compat-check.sh:apk-compat-fix.sh:sync-from-upstream.sh:.gitignore:.github:.apk-whitelist"
+          # 只清理「曾由同步脚本管理过、但已从 SYNC_LIST 移除」的包目录。
+          # 绝不遍历删除所有目录：自研包（luci-theme-wrtafterai /
+          # wrtafterai-mcp 等）与仓库基础设施不在 MANAGED 中，不会被 rm -rf。
+          MANAGED="luci-app-dockerman luci-app-netdata luci-app-openclash luci-app-softethervpn luci-app-vlmcsd luci-theme-glass luci-app-xunlei"
           removed=0
-          for d in */; do
-            pkg="${d%/}"
-            if ! grep -qx "$pkg" SYNC_LIST; then
-              echo "Prune removed package: $pkg"
+          for pkg in $MANAGED; do
+            if [ -d "$pkg" ] && ! grep -qx "$pkg" SYNC_LIST; then
+              echo "Prune removed synced package: $pkg"
               rm -rf "$pkg"
               removed=$((removed+1))
             fi

@@ -1,0 +1,11 @@
+#!/bin/sh
+
+uci -q set luci.themes.WrtAfterAI=/luci-static/wrtafterai
+
+# Set as default only on fresh install; preserve user choice on upgrade.
+[ "$PKG_UPGRADE" = "1" ] || uci -q set luci.main.mediaurlbase=/luci-static/wrtafterai
+
+uci -q commit luci
+rm -f /tmp/luci-indexcache /tmp/luci-modulecache
+
+exit 0
