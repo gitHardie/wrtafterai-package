@@ -121,7 +121,10 @@
 		tagOnce(root, '.cbi-value', 'field', function (el) {
 			var label = el.querySelector(':scope > .cbi-value-title');
 			var field = el.querySelector(':scope > .cbi-value-field');
-			if (!label && !field) {
+			/* The label decides: no label track means no two-column field.
+			   Mirrors the :not(:has(> .cbi-value-title)) compat guard so JS
+			   tagging and CSS can never disagree about the primitive. */
+			if (!label) {
 				el.classList.add('wa-field-content');
 				el.dataset.waPrimitive = 'content';
 			}
