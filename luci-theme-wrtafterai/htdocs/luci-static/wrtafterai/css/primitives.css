@@ -130,6 +130,15 @@
 	border-bottom: 1px solid var(--wa-border);
 }
 .wa-field:last-child { border-bottom: 0; }
+/* Self-guard: a field without a label is a content container (log panel,
+   file editor, custom view), not a two-column form row. Without this, the
+   first child lands in the 200px label track and every width:100% descendant
+   inherits that cap. Keeps the primitive safe regardless of tagging order. */
+.wa-field:not(:has(> .wa-field-label)) { display: block; padding: 0; border-bottom: 0; }
+.wa-field:not(:has(> .wa-field-label)) > * { width: 100%; min-width: 0; max-width: none; }
+/* Content container primitive for titleless CBI values. */
+.wa-field-content { display: block; min-width: 0; }
+.wa-field-content > * { width: 100%; min-width: 0; max-width: none; }
 .wa-field > .wa-field-label { padding-top: 6px; font-size: 12px; font-weight: 500; }
 .wa-field > .wa-field-control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 /* Single-line controls are narrow; multi-line text is content, not a field. */

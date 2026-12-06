@@ -113,12 +113,23 @@
 			wrapper.appendChild(table);
 		});
 
+		/* Shape dispatch instead of unconditional 'field' tagging: LuCI emits
+		   .cbi-value-title/.cbi-value-field only when an option has a title.
+		   A titleless value (custom CBI view, TextValue with null title) is a
+		   content container; calling it a two-column field dropped its content
+		   into the 200px label track (OpenClash log, vlmcsd ini editor). */
 		tagOnce(root, '.cbi-value', 'field', function (el) {
-			el.classList.add('wa-field');
 			var label = el.querySelector(':scope > .cbi-value-title');
 			var field = el.querySelector(':scope > .cbi-value-field');
-			if (label) label.classList.add('wa-field-label');
-			if (field) field.classList.add('wa-field-control');
+			if (!label && !field) {
+				el.classList.add('wa-field-content');
+				el.dataset.waPrimitive = 'content';
+			}
+			else {
+				el.classList.add('wa-field');
+				if (label) label.classList.add('wa-field-label');
+				if (field) field.classList.add('wa-field-control');
+			}
 			var descr = el.querySelector('.cbi-value-description, .cbi-value-descr');
 			if (descr) descr.classList.add('wa-field-descr');
 		});

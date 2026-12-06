@@ -26,6 +26,13 @@
 
 .cbi-value { display: grid; grid-template-columns: var(--wa-label-col) minmax(0, 1fr); gap: var(--wa-gap); align-items: start; width: 100%; padding: var(--wa-row-pad) 0; border-bottom: 1px solid var(--wa-border); }
 .cbi-value:last-child { border-bottom: 0; }
+/* LuCI only emits .cbi-value-title + .cbi-value-field when the option has a
+   title. Titleless options (custom CBI views, TextValue with null title) put
+   their content directly in .cbi-value, so the field grid must degrade to a
+   single full-width column. This is a compat-layer guard for the first frame
+   before theme.js tags primitives and for dynamically inserted plugin DOM. */
+.cbi-value:not(:has(> .cbi-value-title)) { display: block; padding: 0; border-bottom: 0; }
+.cbi-value:not(:has(> .cbi-value-title)) > * { width: 100%; min-width: 0; max-width: none; }
 .cbi-value-title { padding-top: 6px; color: var(--wa-text); font-size: 12px; font-weight: 500; }
 /* Only a field inside a form row wants 100%; inside a table cell the same
    class must keep its natural width or the grid collapses to one letter. */
