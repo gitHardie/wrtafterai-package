@@ -1,0 +1,23 @@
+==========================================
+  WrtAfterAI apk 兼容性审计
+  扫描目录: /home/runner/work/wrtafterai-package/wrtafterai-package
+  时间: 2026-12-07 12:34:54
+==========================================
+
+-------------- 审计明细 ---------------
+[SKIP] R1 opkg 命令调用   | ./luci-theme-glass/build-pkg.sh:79 | # Keep the user's theme settings on opkg upgrade (without this, opkg
+[COMPAT] R1 opkg 命令调用 | ./luci-app-openclash/root/usr/share/openclash/openclash_update.sh:208 |                opkg_update_err=$(run_with_timeout 30 opkg update 2>&1)
+[COMPAT] R1 opkg 命令调用 | ./luci-app-openclash/root/usr/share/openclash/openclash_update.sh:215 |                   LOG_ERROR "【$update_retry/$max_update_retry】【OpenClash - v$LAST_VER】opkg update failed or ti
+[COMPAT] R1 opkg 命令调用 | ./luci-app-openclash/root/usr/share/openclash/openclash_update.sh:218 |                   LOG_ERROR "【$update_retry/$max_update_retry】【OpenClash - v$LAST_VER】opkg update failed:【$(ec
+[COMPAT] R1 opkg 命令调用 | ./luci-app-openclash/root/usr/share/openclash/openclash_update.sh:374 |                pkg_err=$(opkg install "$pkg" 2>&1)
+[SKIP] R1 opkg 命令调用   | ./luci-app-openclash/root/usr/share/openclash/YAML.rb:315 | # killing the child process (e.g. LD_PRELOAD set by opkg upgrade)
+[COMPAT] R2 opkg 路径引用 | ./luci-theme-glass/build-pkg.sh:32 | mkdir -p "$DATA_DIR/etc/opkg/keys"
+[COMPAT] R2 opkg 路径引用 | ./luci-theme-glass/build-pkg.sh:49 | cp root/etc/opkg/keys/* "$DATA_DIR/etc/opkg/keys/" 2>/dev/null || true
+[COMPAT] R2 opkg 路径引用 | ./luci-app-openclash/luasrc/openclash.lua:686 | -- (/usr/lib/opkg/status or /lib/apk/db/installed), avoiding the opkg/apk
+[COMPAT] R2 opkg 路径引用 | ./luci-app-openclash/luasrc/openclash.lua:695 | text = fs.readfile("/usr/lib/opkg/status")
+[COMPAT] R2 opkg 路径引用 | ./luci-app-openclash/luasrc/openclash.lua:765 | local db = (pkg_type() == "opkg") and "/usr/lib/opkg/status" or "/lib/apk/db/installed"
+
+==========================================
+  审计结果: ERROR=0  WARN=0  COMPAT=9
+==========================================
+✅ 审计通过
