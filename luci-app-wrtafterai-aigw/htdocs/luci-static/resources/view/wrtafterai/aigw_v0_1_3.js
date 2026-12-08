@@ -119,6 +119,17 @@ let state = {
 	candidates: []
 };
 
+// 从候选里挑容量最大的分区作为手动方案默认值（size 形如 "238G"/"512G"）
+function pickLargestCandidate(cands) {
+	if (!cands || !cands.length) return '';
+	let best = cands[0], bestN = -1;
+	for (const c of cands) {
+		const n = parseInt(String(c.size || '').replace(/[^0-9]/g, ''), 10) || 0;
+		if (n > bestN) { bestN = n; best = c; }
+	}
+	return best && best.dev ? best.dev : '';
+}
+
 let E0 = null, shadow = null, timer = null;
 
 /* stage → 进度索引（0..7，7=全部完成） */
@@ -233,8 +244,11 @@ function stepBody(s, i) {
 					<p>仅当系统盘没有未分配空间、或你想把数据放到另一块磁盘时使用。所选分区会被格式化。</p>
 				</div></div>
 		</div>`;
-		let optHtml = '<option value="">请选择</option>';
-		for (const c of cands) optHtml += `<option value="${esc(c.dev)}">${esc(c.dev)} · ${esc(c.size || '?')} · ${esc(c.fstype || 'none')}</option>`;
+		let optHtml = '';
+		for (const c of cands) {
+			const sel = (c.dev === state.manualDev) ? ' selected' : '';
+			optHtml += `<option value="${esc(c.dev)}"${sel}>${esc(c.dev)} · ${esc(c.size || '?')} · ${esc(c.fstype || 'none')}</option>`;
+		}
 		if (!cands.length) optHtml = '<option value="">未找到 ≥8G 的空闲分区，可先尝试自动创建</option>';
 		return `<div class="checks" style="margin-bottom:14px">
 				<div class="chk ${state.dataOnOverlay ? 'pending' : 'ok'}"><span class="s">${state.dataOnOverlay ? '○' : '✓'}</span>当前 Docker 数据目录：${esc(state.dataRoot || '/opt/docker')} <small>${state.dataOnOverlay ? '仍在系统分区' : '已在独立分区'}</small></div>
@@ -519,7 +533,17 @@ function confirmDialog(title, lines, onConfirm) {
 function previewAndRun(kind, args, runFn) {
 	callPreview(kind, args.dev || '', args.fstype || '', args.mount || '').then(res => {
 		if (!res || !res.success) { toast((res && res.error) || '预览失败'); return; }
-		confirmDialog('确认操作', res.lines, () => runFn(res.confirm_token));
+		const token = res.confirm_token;
+		// 必须在前端拦住空 token：否则后端 valid_token 会报误导性的「缺少有效的二次确认」
+		if (typeof token != 'string' || !/^[0-9a-f]{24}$/.test(token)) {
+			toast('预览未返回有效的确认令牌，请重试'); return;
+		}
+		let confirmed = false;
+		confirmDialog('确认操作', res.lines, () => {
+			if (confirmed) return;  // 防重复点击：token 是一次性的，二次消费会失败
+			confirmed = true;
+			runFn(token);
+		});
 	}).catch(e => toast(String(e)));
 }
 function saveParams() {
@@ -641,6 +665,7 @@ function refresh() {
 		L.resolveDefault(callCandidates(), { candidates: [] })
 	]).then(data => {
 		state.candidates = (data[1] && data[1].candidates) || [];
+		if (!state.manualDev) state.manualDev = pickLargestCandidate(state.candidates);
 		applyStatus(data[0]);
 		render();
 		if (state.stage === 'busy') { if (!timer) timer = setInterval(refresh, 2500); }
@@ -924,6 +949,7 @@ return view.extend({
 	render: function(data) {
 		applyStatus(data && data[0]);
 		state.candidates = (data && data[1] && data[1].candidates) || [];
+		if (!state.manualDev) state.manualDev = pickLargestCandidate(state.candidates);
 		const host = E('div', { 'class': 'wa-aigw-shell' });
 		buildShell(host);
 		render();
