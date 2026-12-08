@@ -1,9 +1,10 @@
 #!/bin/sh
 
+# Register the theme only. The factory default theme is decided by
+# wrtafterai-settings (zzz-default-settings) from tools/wrtafterai.conf,
+# so custom builds can select another theme and upgrades never override
+# a theme the user already chose.
 uci -q set luci.themes.WrtAfterAI=/luci-static/wrtafterai
-
-# Set as default only on fresh install; preserve user choice on upgrade.
-[ "$PKG_UPGRADE" = "1" ] || uci -q set luci.main.mediaurlbase=/luci-static/wrtafterai
 
 uci -q commit luci
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache

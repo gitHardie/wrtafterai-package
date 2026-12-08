@@ -10,7 +10,7 @@ import (
 	"github.com/gitHardie/wrtafterai-mcp/internal/server"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func usage() {
 	fmt.Fprint(os.Stderr, `wrtafterai-mcp — AI router management MCP server

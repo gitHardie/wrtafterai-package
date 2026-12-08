@@ -1,0 +1,41 @@
+{
+  "luci-app-wrtafterai-aigw": {
+    "description": "WrtAfterAI AI Gateway setup wizard (status, storage, deploy)",
+    "read": {
+      "ubus": {
+        "wrtafterai_aigw": [
+          "status",
+          "storage_candidates",
+          "preview",
+          "access_check"
+        ]
+      },
+      "uci": [
+        "wrtafterai-aigw",
+        "dockerd",
+        "network",
+        "fstab"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "wrtafterai_aigw": [
+          "configure_storage",
+          "auto_storage",
+          "save_settings",
+          "deploy",
+          "undeploy",
+          "rollback",
+          "docker_up",
+          "access_done"
+        ]
+      },
+      "uci": [
+        "wrtafterai-aigw",
+        "dockerd",
+        "fstab",
+        "dhcp"
+      ]
+    }
+  }
+}

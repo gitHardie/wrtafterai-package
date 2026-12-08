@@ -279,7 +279,7 @@ return view.extend({
 		let status = data[1] || {};
 
 		mcpMap = new form.Map('wrtafterai-mcp', _('MCP 授权'),
-			_('管理 AI Agent 接入本路由器的密钥与服务参数；当前 44 个工具（29 只读 + 15 受控写）。'));
+			_('管理 AI Agent 接入本路由器的密钥与服务参数；当前 48 个工具（31 只读 + 17 受控写）。'));
 
 		let s = mcpMap.section(form.NamedSection, '_status');
 		s.anonymous = true;

@@ -1,0 +1,16 @@
+#!/bin/sh /etc/rc.common
+# AI 网关 watchdog：每 60s 检查未完成事务/作业，超时自动回滚。
+# 不直接参与部署，只在异常中断时兜底，保证路由器本体不受影响。
+START=99
+STOP=10
+USE_PROCD=1
+
+start_service() {
+	mkdir -p /tmp/wrtafterai-aigw
+	chmod 700 /tmp/wrtafterai-aigw
+	procd_open_instance
+	procd_set_param command /bin/sh -c \
+		'while true; do /usr/libexec/wrtafterai-aigw/aigw-helper.sh watchdog; sleep 60; done'
+	procd_set_param respawn
+	procd_close_instance
+}

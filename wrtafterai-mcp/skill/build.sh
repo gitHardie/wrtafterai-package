@@ -37,7 +37,7 @@ manifest = {
     "version": version,
     "file": zip_name,
     "sha256": sha,
-    "tools": 44,
+    "tools": 48,
     "platforms": ["WorkBuddy", "Claude Code", "Coze", "通用 MCP 客户端"],
 }
 Path("manifest.json").write_text(

@@ -1,0 +1,13 @@
+# WrtAfterAI AI 网关默认配置；所有值都可在「服务 -> AI 网关」页面修改。
+config aigw 'main'
+	option enabled '0'
+	option port '3000'
+	option listen_ip ''
+	option image 'calciumion/new-api:latest'
+	option container 'wrtafterai-newapi'
+	option data_mount '/mnt/data'
+	option data_root ''
+	option hostname ''
+	option dns_section ''
+	option access_confirmed '0'
+	option session_secret ''

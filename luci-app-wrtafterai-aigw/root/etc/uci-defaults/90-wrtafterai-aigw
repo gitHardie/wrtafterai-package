@@ -1,0 +1,7 @@
+#!/bin/sh
+# 首启初始化：只启用 watchdog 与补齐默认值，不部署、不改主题、不写 mediaurlbase。
+mkdir -p /tmp/wrtafterai-aigw /etc/wrtafterai/backup/aigw
+chmod 700 /tmp/wrtafterai-aigw /etc/wrtafterai/backup/aigw
+[ -x /etc/init.d/wrtafterai-aigw ] && /etc/init.d/wrtafterai-aigw enable
+logger -t wrtafterai-aigw 'AI gateway wizard installed; no container deployed by default'
+exit 0

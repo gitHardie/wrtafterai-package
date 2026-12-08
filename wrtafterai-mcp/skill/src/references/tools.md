@@ -1,6 +1,6 @@
 # MCP 工具完整参考
 
-共 **44 个工具**：29 个只读（`readonly` token 可用），15 个受控写（需要 `write` token + 二次确认）。
+共 **48 个工具**：31 个只读（`readonly` token 可用），17 个受控写（需要 `write` token + 二次确认）。
 工具名前缀 `router.`，参数以 JSON 对象传入。无参工具直接传 `{}`。
 
 所有写工具共享三个参数：
@@ -118,6 +118,19 @@
 
 密码、密钥、token 类字段都不在白名单内。
 
+## Docker 管理与一句话部署（新增）
+
+| 工具 | 参数 | 用途 |
+| --- | --- | --- |
+| `router.docker_status` | 无参 | dockerd 状态、data_root 是否落在系统 4G 分区、镜像/容器数、未完成事务 |
+| `router.docker_app_catalog` | 无参 | 列出白名单模板：`newapi`（模型网关）、`filebrowser`（轻量 NAS / 照片存放）、`photoprism`（照片管理） |
+| `router.docker_container_action` | `name: string`, `action: string`（start/stop/restart）+ 公共确认字段 | 启停或重启已有容器 |
+| `router.docker_deploy_app` | `app: string`（模板 id）, `port?: int` + 公共确认字段 | 一句话部署：拉镜像 → 独立数据分区数据卷 → LAN-only 容器 → 健康检查 → 失败自动回滚 |
+
+`router.docker_deploy_app` 的护栏：只接受模板 id，不接受任意镜像或任意 docker 参数；数据目录在系统分区时直接拒绝；
+端口占用会拒绝；旧容器改名保留以便失败恢复；事务超时 900 秒由 watchdog 自动回滚。
+Docker 是固件编译依赖，工具**不会执行 apk add**。请求经过新 API 网关才有真实 Token 用量与成本数据。
+
 ## 参数示例
 
 ```json
@@ -128,6 +141,7 @@
 { "keyword": "dnsmasq", "level": "error", "lines": 80 }
 { "device": "sda1" }
 { "service": "dnsmasq", "action": "restart" }
+{ "app": "filebrowser" }
 { "action": "disable" }
 { "mac": "AA:BB:CC:DD:EE:FF", "ip": "192.168.31.50", "name": "nas" }
 { "mac": "AA:BB:CC:DD:EE:FF" }
@@ -142,6 +156,7 @@
 ```json
 // 第一步：干跑
 { "service": "dnsmasq", "action": "restart" }
+{ "app": "filebrowser" }
 
 // 第二步：执行（change_id 来自第一步返回）
 { "service": "dnsmasq", "action": "restart", "confirm": true, "change_id": "<change_id>" }
@@ -157,10 +172,14 @@
 - **「硬盘健康」**：`disk_list` → `disk_smart`
 - **「让我给某设备留个固定 IP」**：`connected_devices` 查 MAC → `set_static_lease`
 - **「从外面访问家里服务」**：`add_port_forward`
+- **「装个 NAS 存照片」**：`docker_app_catalog` → `docker_deploy_app`（`app=filebrowser` 或 `photoprism`）→ `docker_status`
+- **「AI 网关 / Token 用量在哪」**：`docker_status` → 检查 data_root 是否在独立分区 → `docker_containers`
 
 ## 降级与限制
 
 - 工具返回的 `note` 字段说明降级原因（如 smartctl 不可用、nlbwmon 未安装），应如实转述。
 - 日志与路由表有截断上限，不要声称"完整日志"。
+- Docker 工具不执行 apk add；裁剪掉 Docker 的固件里 `docker_status` 会给出提示，不要当成故障或尝试装包。
+- `docker_deploy_app` 只允许目录里的模板，健康检查失败会自动回滚并如实转述。
 - 写操作不提供任意 shell、不提供任意 uci、不提供 reboot/格式化/apk 增删。
 - `change_id` 5 分钟过期且只能使用一次；过期后重新干跑。

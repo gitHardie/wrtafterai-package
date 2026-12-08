@@ -20,7 +20,7 @@ wrtafterai-router/
 │   ├── coze.md               # Coze 接入说明
 │   └── generic.json          # 通用 MCP 客户端配置
 ├── references/
-│   ├── tools.md              # 44 个工具完整清单、参数与示例
+│   ├── tools.md              # 48 个工具完整清单、参数与示例
 │   └── security.md           # token 权限、受控写与安全说明
 └── scripts/
     └── configure.sh          # 交互式生成配置片段

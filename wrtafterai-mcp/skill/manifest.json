@@ -1,8 +1,8 @@
 {
   "version": "0.2.0",
   "file": "wrtafterai-mcp-skill-0.2.0.zip",
-  "sha256": "5dcdfc15291e7fee643a19c0764cd5d27c2c0cfece6623687d2c48cb924c2b38",
-  "tools": 44,
+  "sha256": "3ffa504fae58def0a7d97a08ffa40373d30f4764e937747b6d09a4f596cc6a97",
+  "tools": 48,
   "platforms": [
     "WorkBuddy",
     "Claude Code",

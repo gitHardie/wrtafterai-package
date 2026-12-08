@@ -1,11 +1,11 @@
 ---
 name: wrtafterai-router
-description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备/流量/日志，并在用户明确要求时做常用管理（服务、网络、WiFi、静态租约、端口转发、DNS、主机名、UCI 白名单、磁盘挂载）。当用户询问家里网络、路由器状态、设备在线情况、网速、故障排查，或要求改配置/重启服务/管理设备时使用。
+description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备/流量/日志，并在用户明确要求时做常用管理（服务、网络、WiFi、静态租约、端口转发、DNS、主机名、UCI 白名单、磁盘挂载、Docker 管理与一句话部署应用）。当用户询问家里网络、路由器状态、设备在线情况、网速、故障排查，或要求改配置/重启服务/管理设备时使用。
 ---
 
 # WrtAfterAI 路由器助手
 
-让本地 Agent 通过 MCP 读写家里路由器的状态与配置。当前提供 **44 个工具：29 个只读 + 15 个受控写**。写操作采用白名单、干跑预览、二次确认、自动备份与审计日志，不提供任意 shell。
+让本地 Agent 通过 MCP 读写家里路由器的状态与配置。当前提供 **48 个工具：31 个只读 + 17 个受控写**。写操作采用白名单、干跑预览、二次确认、自动备份与审计日志，不提供任意 shell。
 
 ## 连接前提
 
@@ -27,7 +27,9 @@ description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备
 | DNS 解析异常 | `router.dns_resolve`、`router.dns_config`、`router.log_search` |
 | 日志报错 / 某服务频繁失败 | `router.log_search`、`router.log_stats`、`router.system_log` |
 | 硬盘 / SMART / 挂载点 | `router.disk_list`、`router.disk_smart` |
-| 容器状态 | `router.docker_containers` |
+| 容器状态 / Docker 数据目录 | `router.docker_containers`、`router.docker_status` |
+| **装个 NAS 存照片 / 一句话部署应用** | `router.docker_app_catalog` → `router.docker_deploy_app`（干跑 + 确认） |
+| **启停 / 重启容器** | `router.docker_container_action` |
 | 查看某项配置 | `router.get_config`、`router.wireless_config` |
 | **重启服务 / 重启网络** | `router.service_control`、`router.restart_network` |
 | **开关 WiFi** | `router.wifi_control` |

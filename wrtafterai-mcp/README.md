@@ -60,7 +60,7 @@ wrtafterai-mcp setup --domain wrt.afterai
 
 完成：server 段检查 → 域名解析 → 接入卡片打印（不生成 token）。
 
-## 工具清单（44 个：29 只读 + 15 受控写）
+## 工具清单（44 个：31 只读 + 17 受控写）
 
 **核心网络与设备**
 
@@ -94,6 +94,8 @@ wrtafterai-mcp setup --domain wrt.afterai
 | `router.ping` | 连通性诊断（丢包率/延迟） |
 | `router.service_status` | 服务启用/运行状态 |
 | `router.docker_containers` | Docker 容器状态（未安装优雅提示） |
+| `router.docker_status` | dockerd、data_root 是否在独立分区、镜像/容器数与未完成事务 |
+| `router.docker_app_catalog` | 一句话部署的白名单应用模板（newapi / filebrowser / photoprism） |
 | `router.get_config` | uci 配置只读查询（敏感字段脱敏） |
 | `router.wireless_config` | WiFi 配置（SSID/信道/加密，密码脱敏） |
 
@@ -112,7 +114,11 @@ wrtafterai-mcp setup --domain wrt.afterai
 `router.wifi_control` / `router.set_static_lease` / `router.remove_static_lease` /
 `router.block_device` / `router.unblock_device` / `router.add_port_forward` /
 `router.remove_port_forward` / `router.set_dns_server` / `router.set_hostname` /
-`router.set_config` / `router.config_rollback`
+`router.set_config` / `router.config_rollback` / `router.docker_container_action` / `router.docker_deploy_app`
+
+**一句话部署**：`router.docker_deploy_app` 传 `app=<目录 id>` 即可拉镜像、创建 LAN-only 容器、健康检查，
+数据卷落在独立数据分区；失败自动删除新容器并恢复旧容器，watchdog 会对超时事务兜底回滚。
+只接受目录内的模板，不接受任意镜像与任意 docker 参数；Docker 是编译依赖，不在运行时 apk 安装。
 
 所有写工具第一次调用只返回 `change_id` 与摘要；第二次带 `confirm=true` 才执行，`change_id` 5 分钟有效且只用一次。
 不提供任意 shell、任意 uci、reboot、格式化或 apk 增删。
@@ -132,7 +138,7 @@ wrtafterai-mcp setup --domain wrt.afterai
 - 吊销密钥、重启服务
 - 修改监听地址、域名、审计路径、启用开关并保存
 - 下载**多平台通用 Skill 包**（WorkBuddy / Claude Code / Coze / 通用 MCP 客户端），
-  内含 SKILL.md、44 个工具清单、配置示例与 token 安全说明
+  内含 SKILL.md、48 个工具清单、配置示例与 token 安全说明
 
 默认没有密钥。面板生成时默认 write（可改 readonly），生成后立即写入 UCI 并对运行中的服务生效，刷新页面即可看到脱敏项。
 
