@@ -4,7 +4,7 @@
 # Docker 由固件编译依赖内置（不通过 apk add 运行时安装）。
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-wrtafterai-aigw
-PKG_VERSION:=0.1.2
+PKG_VERSION:=0.1.3
 PKG_RELEASE:=1
 PKG_MAINTAINER:=gitHardie <gitHardie@users.noreply.github.com>
 PKG_LICENSE:=MIT

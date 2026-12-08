@@ -4,7 +4,7 @@
 		"order": 60,
 		"action": {
 			"type": "view",
-			"path": "wrtafterai/aigw_v0_1_2"
+			"path": "wrtafterai/aigw_v0_1_3"
 		},
 		"depends": {
 			"acl": [ "luci-app-wrtafterai-aigw" ]
