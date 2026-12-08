@@ -129,7 +129,11 @@ methods.storage_candidates = {
 			}
 			push(list, item);
 		}
-		return { success: true, candidates: list };
+		// 附带系统盘尾部未分配空间：它不是一个"分区"，无法出现在 candidates 里，
+		// 但正是"自动创建 /mnt/data"要用的空间，界面上必须能看到。
+		let ft = helper(['free_tail']);
+		let free = kv_lines_to_obj(ft.lines);
+		return { success: true, candidates: list, free_tail: free };
 	}
 };
 

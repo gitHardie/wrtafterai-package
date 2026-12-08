@@ -26,7 +26,8 @@ docker_root() { uci -q get dockerd.globals.data_root 2>/dev/null || echo /opt/do
 lan_ip() {
 	local v; v=$(cfg listen_ip)
 	[ -n "$v" ] || v=$(uci -q get network.lan.ipaddr 2>/dev/null || echo 127.0.0.1)
-	echo "$v"
+	# uci 的 ipaddr 带 CIDR（如 192.168.31.100/24），拼 URL / 监听地址时必须去掉掩码
+	echo "${v%%/*}"
 }
 
 # 返回 "挂载点 源 文件系统"：取包含目标路径的最长挂载点
@@ -142,18 +143,54 @@ do_status() {
 
 # ---- 候选数据分区（只读） ----
 do_candidates() {
-	local dev size mounted fstype
+	local dev size mounted fstype name data_mnt
+	data_mnt=$(cfg data_mount)
 	# /proc/partitions: major minor blocks name
 	awk 'NR>2 && $4 !~ /^(loop|ram|dm-|zram)/ {print $4, $3}' /proc/partitions | while read -r name blocks; do
 		dev=/dev/$name
 		size=$((blocks / 1024 / 1024))G
 		[ "$((blocks / 1024 / 1024))" -lt 8 ] && continue
+		# 整盘设备（/sys/block/<name> 存在）绝不入候选：格式化会摧毁其上所有分区与系统
+		[ -d "/sys/block/$name" ] && continue
+		# 已挂载的分区（含当前系统 root/overlay 与独立数据分区）不可选
 		mounted=$(awk -v d="$dev" '$1==d {print $2; exit}' /proc/mounts)
 		[ -n "$mounted" ] && continue
+		# swap 分区不可选
+		grep -q "^$dev " /proc/swaps 2>/dev/null && continue
 		fstype=$(block info "$dev" 2>/dev/null | sed -n 's/.*TYPE="\([^"]*\)".*/\1/p')
 		[ -z "$fstype" ] && fstype=none
 		echo "dev=$dev|size=$size|fstype=$fstype|mounted=0"
 	done
+}
+
+# ---- 系统盘尾部未分配空间（只读；供"应用推荐方案"展示依据） ----
+# 与 firstboot-data.sh 的 find_sysdisk / free_tail 保持同一判定口径
+sys_disk() {
+	local src d
+	src=$(awk '$2 == "/overlay" { print $1; exit }' /proc/mounts)
+	[ -z "$src" ] && src=$(awk '$2 == "/" && $1 !~ /^(overlay|rootfs)$/ { print $1; exit }' /proc/mounts)
+	[ -z "$src" ] && return 1
+	d=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+	[ -z "$d" ] && return 1
+	echo "/dev/$d"
+}
+
+do_free_tail() {
+	local disk tail sectors size_mb
+	disk=$(sys_disk 2>/dev/null) || disk=""
+	echo "disk=$disk"
+	if [ -z "$disk" ] || [ ! -b "$disk" ]; then
+		echo "free_gb=0"; echo "free_ok=0"; return 0
+	fi
+	tail=$(parted -s "$disk" unit s print free 2>/dev/null |
+		awk '/Free Space/ { s=$1; z=$3 } END { if (z != "") gsub(/s$/, "", s) gsub(/s$/, "", z) print s, z }')
+	sectors=$(echo "$tail" | awk '{print $2}')
+	if [ -z "$sectors" ]; then
+		echo "free_gb=0"; echo "free_ok=0"; return 0
+	fi
+	size_mb=$(( sectors * 512 / 1048576 ))
+	echo "free_gb=$(( size_mb / 1024 ))"
+	[ "$size_mb" -ge 1024 ] && echo "free_ok=1" || echo "free_ok=0"
 }
 
 # ---- 干跑预览 + 二次确认 token ----
@@ -448,6 +485,7 @@ case "$cmd" in
 	access_check) do_access_check ;;
 	access_done) do_access_done ;;
 	candidates) do_candidates ;;
+	free_tail) do_free_tail ;;
 	preview) shift; do_preview "$@" ;;
 	save_settings) shift; do_save_settings "$@" && sync_dns_host ;;
 	check) # 内部：确认 token 校验（由 ucode 调用前置），仅返回状态
