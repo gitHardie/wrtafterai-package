@@ -1,4 +1,4 @@
-/* WrtAfterAI design primitives - the only layout vocabulary in the theme.
+/* AfterAI design primitives - the only layout vocabulary in the theme.
    Every page, including Hub and third-party plugins, expresses content with these
    classes plus data-wa-* modifiers.  Page-specific CSS should stay near zero. */
 

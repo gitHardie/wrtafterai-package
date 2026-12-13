@@ -91,6 +91,10 @@ methods.status = {
 		s.secret_set = s.secret_set == '1';
 		s.listen_ok = s.listen_ok == '1';
 		s.http_ok = s.http_ok == '1';
+		s.firewall_rule = s.firewall_rule == '1';
+		// 失败原因来自 helper 的 job 文件；字段名兼容 job_error，避免页面显示“未知错误”。
+		if (s.job_error != null && s.job_error != '')
+			s.error = s.job_error;
 		// 状态机的单一 verdict：页面按它决定显示哪张卡片
 		if (!s.docker_installed)
 			s.stage = 'no_docker';
@@ -112,6 +116,64 @@ methods.status = {
 		if (s.job_stage == 'failed')
 			s.stage = 'failed';
 		return s;
+	}
+};
+
+// 只读：把 helper 事务日志与可复现命令交给前端，不暴露会话密钥。
+methods.diagnostics = {
+	call: function() {
+		let r = helper(['diagnostics']);
+		if (r.code != 0)
+			return fail('诊断信息读取失败：' + r.raw);
+		let d = kv_lines_to_obj(r.lines);
+		d.success = true;
+		return d;
+	}
+};
+
+// 只读：当前网关容器的 Docker 日志，不是 LuCI/系统日志。
+methods.container_logs = {
+	args: { tail: 'tail' },
+	call: function(req) {
+		let a = req.args || {};
+		let tail = a.tail == null ? '120' : a.tail;
+		if (type(tail) != 'string' || match(tail, /^[0-9]{1,3}$/) == null)
+			return fail('日志条数必须是 1-300 的整数');
+		let r = helper(['container_logs', tail]);
+		if (r.code != 0 || r.obj.error)
+			return fail(r.obj.error || ('容器日志读取失败：' + r.raw));
+		let keys = [];
+		let logs = [];
+		for (let k in r.obj)
+			if (match(k, /^log_[0-9]+$/))
+				push(keys, k);
+		// ucode 没有 Array.sort()，这里做插入排序；helper 的 log_NNN 已零填充。
+		for (let i = 1; i < length(keys); i++) {
+			let cur = keys[i];
+			let j = i - 1;
+			while (j >= 0 && keys[j] > cur) {
+				keys[j + 1] = keys[j];
+				j--;
+			}
+			keys[j + 1] = cur;
+		}
+		// ucode 的 for...in 遍历数组值，不再用 keys[k] 二次索引。
+		for (let k in keys)
+			push(logs, r.obj[k]);
+		return { success: true, logs: logs };
+	}
+};
+
+// 受控写：容器 start/stop/restart，必须带 preview 产生的一次性确认令牌。
+methods.container_action = {
+	args: { token: 'token', action: 'action' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_token(a.token)) return fail('缺少有效的二次确认');
+		if (a.action != 'start' && a.action != 'stop' && a.action != 'restart')
+			return fail('不支持的容器操作');
+		let r = helper(['container_action', a.token, a.action]);
+		return r.obj.error ? fail(r.obj.error) : { success: true, action: a.action };
 	}
 };
 
@@ -139,12 +201,13 @@ methods.storage_candidates = {
 
 // 干跑预览：返回 confirm_token 与人可读的变更清单（5 分钟内有效）
 methods.preview = {
-	args: { kind: 'kind', dev: 'dev', fstype: 'fstype', mount: 'mount' },
+	args: { kind: 'kind', dev: 'dev', fstype: 'fstype', mount: 'mount', action: 'action' },
 	call: function(req) {
 		let a = req.args || {};
 		let kind = a.kind || '';
 		if (kind != 'storage' && kind != 'auto_storage' && kind != 'deploy' &&
-		    kind != 'undeploy' && kind != 'rollback')
+		    kind != 'undeploy' && kind != 'rollback' && kind != 'container_action' &&
+		    kind != 'fix_firewall' && kind != 'setup_init')
 			return fail('未知的操作类型');
 		let args = ['preview', kind];
 		if (kind == 'storage') {
@@ -153,10 +216,16 @@ methods.preview = {
 			if (a.fstype != 'f2fs' && a.fstype != 'ext4')
 				return fail('文件系统只能是 f2fs/ext4');
 			push(args, a.dev, a.fstype, a.mount);
+		} else if (kind == 'container_action') {
+			if (a.action != 'start' && a.action != 'stop' && a.action != 'restart')
+				return fail('不支持的容器操作');
+			push(args, '', '', '', a.action);
 		}
 		let r = helper(args);
-		if (r.obj.error)
-			return fail(r.obj.error);
+		if (r.code != 0 || r.obj.error)
+			return fail(r.obj.error || ('预览失败：' + r.raw));
+		if (!valid_token(r.obj.confirm_token))
+			return fail('预览未生成有效的确认令牌，请重试');
 		let lines = [];
 		for (let k in r.obj)
 			if (match(k, /^line[0-9]+$/))
@@ -212,7 +281,58 @@ methods.save_settings = {
 	}
 };
 
-// 只读：接入自检（端口是否监听 + 本机 HTTP 是否 200）
+// 受控写：独立修复 LAN→Docker 放行规则（幂等，不重建容器、不动数据）。
+// 让「状态里可见的异常」在原地就有可执行的修复动作，而不是把用户引回向导。
+methods.fix_firewall = {
+	args: { token: 'token' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_token(a.token))
+			return fail('缺少有效的二次确认');
+		let r = helper(['fix_firewall', a.token]);
+		return r.obj.error ? fail(r.obj.error) :
+			{ success: true, firewall_rule: r.obj.firewall_rule == '1', port: r.obj.port || '' };
+	}
+};
+
+// 只读：New API 自身初始化状态（status/available/root_init/database）
+methods.setup_status = {
+	call: function() {
+		let r = helper(['setup_status']);
+		if (r.obj.error)
+			return fail(r.obj.error);
+		return {
+			success: true,
+			setup_status: r.obj.status == '1',
+			setup_available: r.obj.available == '1',
+			root_init: r.obj.root_init == '1',
+			database: r.obj.database || 'unknown',
+			setup_reason: r.obj.reason || ''
+		};
+	}
+};
+
+// 受控写：一次性初始化 New API（创建管理员 + 使用模式），密码不落盘、不回显。
+methods.setup_init = {
+	args: { token: 'token', username: 'username', password: 'password', mode: 'mode' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_token(a.token))
+			return fail('缺少有效的二次确认');
+		if (type(a.username) != 'string' || length(a.username) < 1 || length(a.username) > 12 ||
+		    match(a.username, /^[A-Za-z0-9_-]+$/) == null)
+			return fail('管理员用户名只能包含字母、数字、下划线和连字符（1-12 位）');
+		if (type(a.password) != 'string' || length(a.password) < 8 || length(a.password) > 64 ||
+		    match(a.password, /^[A-Za-z0-9@#%^&*+=_.-]+$/) == null)
+			return fail('密码须为 8-64 位字母、数字或 @#%^&*+=_.- 符号');
+		let mode = (a.mode == 1 || a.mode == true) ? '1' : '0';
+		let r = helper(['setup_init', a.token, a.username, a.password, mode]);
+		return r.obj.error ? fail(r.obj.error) :
+			{ success: true, setup_status: r.obj.setup_status == '1' };
+	}
+};
+
+// 只读：接入自检（端口监听 + 本机 HTTP + LAN→Docker 放行规则）
 methods.access_check = {
 	call: function() {
 		let r = helper(['access_check']);
@@ -223,6 +343,7 @@ methods.access_check = {
 			success: true,
 			listen_ok: o.listen_ok == '1',
 			http_ok: o.http_ok == '1',
+			firewall_ok: o.firewall_ok == '1',
 			host: o.host || '',
 			base_url: o.base_url || '',
 			admin_url: o.admin_url || ''

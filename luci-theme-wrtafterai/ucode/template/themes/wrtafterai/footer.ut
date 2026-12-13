@@ -1,5 +1,5 @@
 {#
- WrtAfterAI Quiet Intelligence theme - main footer
+ AfterAI Quiet Intelligence theme - main footer
 -#}
 
 {% if (!blank_page): %}
@@ -8,7 +8,7 @@
 </main>
 
 <footer class="wa-footer">
-	<span>WrtAfterAI · {{ version.distname }} {{ version.distversion }}</span>
+	<span>AfterAI · {{ version.distname }} {{ version.distversion }}</span>
 	<span class="wa-footer-sep">/</span>
 	<a href="{{ version.disturl }}" target="_blank" rel="noopener noreferrer">{{ version.luciname }} {{ version.luciversion }}</a>
 </footer>
@@ -29,7 +29,7 @@
 <script src="{{ media }}/theme.js"></script>
 <script src="{{ resource }}/luci.js"></script>
 <script>
-	L.require('menu-wrtafterai');
+	L.require('menu-wrtafterai2');
 	L.require('status-wrtafterai');
 	if (history.scrollRestoration) history.scrollRestoration = 'manual';
 </script>

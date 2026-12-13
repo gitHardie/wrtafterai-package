@@ -87,6 +87,11 @@ table { width: 100%; border-collapse: collapse; }
 table table td, .cbi-value-field table td { border: none; }
 .table.cbi-section-table input[type="password"], .table.cbi-section-table input[type="text"],
 .table.cbi-section-table textarea, .table.cbi-section-table select, .table.cbi-section-table .cbi-select { width: 100%; min-width: 0; max-width: none; }
+/* 表格内的 TextValue（如 OpenClash 订阅地址）是短 URL，不是日志控制台；
+   240px 控制台最小高度会把每一行撑到约 250px。恢复自然行高，
+   显式 rows 的配置编辑器（40 行）按自身行数显示，不受影响。 */
+.table.cbi-section-table textarea.cbi-input-textarea,
+.cbi-section-table textarea.cbi-input-textarea { min-height: 0; height: auto; }
 .table.cbi-section-table .td.cbi-section-table-cell { white-space: nowrap; text-align: right; }
 .th.cbi-section-actions, .td.cbi-section-actions { width: 1%; white-space: nowrap; text-align: right; vertical-align: middle; }
 .td.cbi-section-actions > * { display: flex; justify-content: flex-end; flex-wrap: nowrap; gap: 5px; }

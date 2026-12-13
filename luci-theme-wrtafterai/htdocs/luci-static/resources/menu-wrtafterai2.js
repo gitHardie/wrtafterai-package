@@ -44,6 +44,12 @@ return baseclass.extend({
 		return L.url.apply(L, path);
 	},
 
+	kids: function (node) {
+		return ui.menu.getChildren(node).filter(function (child) {
+			return child.name !== 'glass';
+		});
+	},
+
 	activeTop: function (topChildren) {
 		var first = L.env.requestpath && L.env.requestpath[0];
 		for (var i = 0; i < topChildren.length; i++) {
@@ -53,7 +59,7 @@ return baseclass.extend({
 	},
 
 	render: function (tree) {
-		var topChildren = ui.menu.getChildren(tree);
+		var topChildren = this.kids(tree);
 		var active = this.activeTop(topChildren);
 		var nav = document.getElementById('sidebar-nav');
 		var headerNav = document.getElementById('header-nav');
@@ -108,10 +114,10 @@ return baseclass.extend({
 	},
 
 	renderSidebar: function (container, tree, basePath) {
-		var children = ui.menu.getChildren(tree);
+		var children = this.kids(tree);
 		for (var i = 0; i < children.length; i++) {
 			var child = children[i];
-			var sub = ui.menu.getChildren(child);
+			var sub = this.kids(child);
 			var path = basePath.concat([child.name]);
 			var active = L.env.dispatchpath[1] === child.name;
 			var link = E('a', {
@@ -137,7 +143,7 @@ return baseclass.extend({
 	},
 
 	renderTabs: function (container, tree, basePath) {
-		var children = ui.menu.getChildren(tree);
+		var children = this.kids(tree);
 		if (!children.length) return;
 		for (var i = 0; i < children.length; i++) {
 			var child = children[i];
@@ -152,7 +158,7 @@ return baseclass.extend({
 	},
 
 	flatten: function (node, path, out) {
-		var children = ui.menu.getChildren(node);
+		var children = this.kids(node);
 		for (var i = 0; i < children.length; i++) {
 			var child = children[i];
 			var next = path.concat([child.name]);

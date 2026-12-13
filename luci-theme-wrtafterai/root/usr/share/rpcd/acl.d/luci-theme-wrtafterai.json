@@ -1,6 +1,6 @@
 {
 	"luci-theme-wrtafterai": {
-		"description": "Grant access for WrtAfterAI theme status indicators",
+		"description": "Grant access for AfterAI theme status indicators",
 		"read": {
 			"ubus": {
 				"system": [ "info" ]

@@ -1,5 +1,5 @@
 {#
- WrtAfterAI Quiet Intelligence theme - login page
+ AfterAI Quiet Intelligence theme - login page
 -#}
 
 {%
@@ -16,6 +16,43 @@
 	<title>{{ _('Authorization Required') }} - {{ hostname }}</title>
 	<link rel="icon" href="{{ media }}/img/wrtafterai.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
+	<style>
+	/* Login is self-contained: inline styles bypass the @import cache chain so
+	   a theme bump always refreshes the whole first impression. */
+	html, body { width: 100%; height: 100%; }
+	.wa-login-body { display: block; min-height: 100%; overflow: hidden; background: #05070B; }
+	.wa-login-wrap { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; width: 100%; height: 100%; height: 100dvh; min-height: 0; background: #05070B; }
+	.wa-login-story { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-width: 0; min-height: 0; height: 100%; overflow: hidden; padding: 32px 30px; background: #0B0E14; color: #F5F7FA; }
+	.wa-login-story::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 66% 56% at 84% 48%, rgba(45, 212, 255, .18), transparent 70%), radial-gradient(ellipse 46% 42% at 90% 76%, rgba(255, 122, 41, .12), transparent 74%); pointer-events: none; }
+	.wa-login-brand { position: relative; display: flex; align-items: center; gap: 10px; font-family: var(--wa-mono, monospace); font-size: 13px; letter-spacing: .14em; }
+	.wa-login-brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+	.wa-login-pitch { position: relative; }
+	.wa-login-tagline { margin: 0 0 6px; font-size: 26px; font-weight: 500; line-height: 1.3; }
+	.wa-login-vision { margin: 0 0 20px; color: #9AA6B8; font-size: 13px; }
+	.wa-login-tags { display: flex; flex-direction: column; gap: 9px; }
+	.wa-login-tag-row { display: flex; flex-wrap: wrap; gap: 7px; }
+	.wa-login-tag { padding: 5px 10px; border: 1px solid; border-radius: 999px; font-size: 11px; line-height: 1.4; white-space: nowrap; }
+	.wa-login-tag-route { color: #2DD4FF; border-color: #2DD4FF; }
+	.wa-login-tag-ai { color: #FF7A29; border-color: #FF7A29; }
+	.wa-login-story-foot { position: relative; margin: 0; color: #5B6472; font-family: var(--wa-mono, monospace); font-size: 11px; letter-spacing: .06em; }
+	.wa-login-panel { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; height: 100%; overflow: hidden; padding: 32px 20px; background: var(--wa-bg, #F5F7FA); }
+	.wa-login-panel::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 66% 56% at 16% 48%, rgba(45, 212, 255, .14), transparent 70%), radial-gradient(ellipse 46% 42% at 10% 76%, rgba(255, 122, 41, .10), transparent 74%); pointer-events: none; }
+	.wa-login-card { position: relative; width: min(360px, 100%); padding: 24px 22px; background: var(--wa-surface, #FFF); border: 1px solid var(--wa-border, #D8DEE7); border-radius: 14px; color: var(--wa-text, #0B0E14); }
+	.wa-login-eyebrow { margin: 0 0 4px; color: var(--wa-accent, #FF7A29); font-family: var(--wa-mono, monospace); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+	.wa-login-card h1 { margin: 0 0 4px; font-size: 20px; font-weight: 500; }
+	.wa-login-subtitle { margin: 0 0 20px; color: var(--wa-muted, #5B6472); }
+	.wa-login-submit { width: 100%; min-height: 42px; margin-top: 6px; font-size: 13px; }
+	.wa-login-footer { margin: 18px 0 0; color: var(--wa-muted, #5B6472); font-size: 11px; text-align: center; }
+	.wa-login-theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 3; }
+	.wa-login-card .wa-field { margin-bottom: 12px; }
+	.wa-login-card .wa-field label { display: block; margin-bottom: 5px; color: var(--wa-muted, #5B6472); font-size: 12px; }
+	.wa-login-card input.cbi-input-text { width: 100%; padding: 8px 10px; border: 1px solid var(--wa-border, #D8DEE7); border-radius: 6px; background: var(--wa-surface, #FFF); color: var(--wa-text, #0B0E14); font: inherit; }
+	@media (max-width: 720px) {
+		.wa-login-wrap { grid-template-columns: 1fr; }
+		.wa-login-story { display: none; }
+		.wa-login-panel { padding: 32px 12px; }
+	}
+	</style>
 	<script>
 	(function () {
 		var mode = 'auto';
@@ -30,26 +67,52 @@
 	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
 </button>
 <main class="wa-login-wrap">
-	<section class="wa-login-card">
-		<img class="wa-login-logo" src="{{ media }}/img/wrtafterai.svg" alt="">
-		<p class="wa-login-eyebrow">WrtAfterAI</p>
-		<h1>{{ hostname }}</h1>
-		<p class="wa-login-subtitle">{{ _('Sign in to continue') }}</p>
-		{% if (fuser): %}
-		<div class="alert-message warning"><p>{{ _('Invalid username and/or password! Please try again.') }}</p></div>
-		{% endif %}
-		<form method="post">
-			<div class="wa-field">
-				<label for="luci_username">{{ _('Username') }}</label>
-				<input class="cbi-input-text" id="luci_username" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username">
+	<section class="wa-login-story">
+		<div class="wa-login-brand">
+			<img class="wa-login-brand-logo" src="{{ media }}/img/wrtafterai.svg" alt="">
+			<span>AfterAI</span>
+		</div>
+		<div class="wa-login-pitch">
+			<p class="wa-login-tagline">AI. 然后呢？</p>
+			<p class="wa-login-vision">Build the Future After AI.</p>
+			<div class="wa-login-tags">
+				<div class="wa-login-tag-row wa-login-tag-row-route">
+					<span class="wa-login-tag wa-login-tag-route">智能家庭路由</span>
+					<span class="wa-login-tag wa-login-tag-route">高度可定制</span>
+					<span class="wa-login-tag wa-login-tag-route">Docker 内置</span>
+					<span class="wa-login-tag wa-login-tag-route">独立数据分区</span>
+				</div>
+				<div class="wa-login-tag-row wa-login-tag-row-ai">
+					<span class="wa-login-tag wa-login-tag-ai">AI 可操作路由</span>
+					<span class="wa-login-tag wa-login-tag-ai">独家路由 Skill</span>
+					<span class="wa-login-tag wa-login-tag-ai">统一模型网关</span>
+					<span class="wa-login-tag wa-login-tag-ai">MCP 原生支持</span>
+				</div>
 			</div>
-			<div class="wa-field">
-				<label for="luci_password">{{ _('Password') }}</label>
-				<input class="cbi-input-text" id="luci_password" type="password" name="luci_password" autocomplete="current-password">
-			</div>
-			<input type="submit" class="btn cbi-button cbi-button-apply wa-login-submit" value="{{ _('Log in') }}">
-		</form>
-		<p class="wa-login-footer">Quiet Intelligence · WrtAfterAI Theme</p>
+		</div>
+		<p class="wa-login-story-foot">QUIET INTELLIGENCE · x86_64 · 26Q4</p>
+	</section>
+	<section class="wa-login-panel">
+		<div class="wa-login-card">
+			<p class="wa-login-eyebrow">AFTERAI</p>
+			<h1>{{ hostname }}</h1>
+			<p class="wa-login-subtitle">{{ _('Sign in to continue') }}</p>
+			{% if (fuser): %}
+			<div class="alert-message warning"><p>{{ _('Invalid username and/or password! Please try again.') }}</p></div>
+			{% endif %}
+			<form method="post">
+				<div class="wa-field">
+					<label for="luci_username">{{ _('Username') }}</label>
+					<input class="cbi-input-text" id="luci_username" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username">
+				</div>
+				<div class="wa-field">
+					<label for="luci_password">{{ _('Password') }}</label>
+					<input class="cbi-input-text" id="luci_password" type="password" name="luci_password" autocomplete="current-password">
+				</div>
+				<input type="submit" class="btn cbi-button cbi-button-apply wa-login-submit" value="{{ _('Log in') }}">
+			</form>
+			<p class="wa-login-footer">Quiet Intelligence · AfterAI Theme</p>
+		</div>
 	</section>
 </main>
 <script src="{{ media }}/theme.js"></script>

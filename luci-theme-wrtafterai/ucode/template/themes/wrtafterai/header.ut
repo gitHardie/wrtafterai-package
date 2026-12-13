@@ -1,5 +1,5 @@
 {#
- WrtAfterAI Quiet Intelligence theme - main header
+ AfterAI Quiet Intelligence theme - main header
 -#}
 
 {%
@@ -47,14 +47,14 @@
 		<a href="{{ dispatcher.build_url('admin') }}" class="wa-brand-link">
 			<img src="{{ media }}/img/wrtafterai.svg" alt="">
 			<span class="wa-brand-copy">
-				<strong>WrtAfterAI</strong>
+				<strong>AfterAI</strong>
 				<small>Quiet Intelligence</small>
 			</span>
 		</a>
 	</div>
 	<nav class="wa-sidebar-nav" id="sidebar-nav"></nav>
 	<div class="wa-sidebar-footer">
-		<span>WrtAfterAI Theme v{{ theme_version }}</span>
+		<span>AfterAI Theme v{{ theme_version }}</span>
 	</div>
 </aside>
 

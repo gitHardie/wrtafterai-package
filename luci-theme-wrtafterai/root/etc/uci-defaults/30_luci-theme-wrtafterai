@@ -4,7 +4,8 @@
 # wrtafterai-settings (zzz-default-settings) from tools/wrtafterai.conf,
 # so custom builds can select another theme and upgrades never override
 # a theme the user already chose.
-uci -q set luci.themes.WrtAfterAI=/luci-static/wrtafterai
+uci -q delete luci.themes.WrtAfterAI
+uci -q set luci.themes.AfterAI=/luci-static/wrtafterai
 
 uci -q commit luci
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache

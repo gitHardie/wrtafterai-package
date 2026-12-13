@@ -60,7 +60,7 @@ wrtafterai-mcp setup --domain wrt.afterai
 
 完成：server 段检查 → 域名解析 → 接入卡片打印（不生成 token）。
 
-## 工具清单（44 个：31 只读 + 17 受控写）
+## 工具清单（48 个：31 只读 + 17 受控写）
 
 **核心网络与设备**
 

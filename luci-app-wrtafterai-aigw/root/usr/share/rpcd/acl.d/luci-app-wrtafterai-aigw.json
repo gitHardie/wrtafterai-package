@@ -5,9 +5,12 @@
       "ubus": {
         "wrtafterai_aigw": [
           "status",
+          "diagnostics",
           "storage_candidates",
           "preview",
-          "access_check"
+          "access_check",
+          "setup_status",
+          "container_logs"
         ]
       },
       "uci": [
@@ -27,7 +30,10 @@
           "undeploy",
           "rollback",
           "docker_up",
-          "access_done"
+          "access_done",
+          "container_action",
+          "fix_firewall",
+          "setup_init"
         ]
       },
       "uci": [
