@@ -26,9 +26,9 @@ WrtAfterAI 固件的插件仓库（feed），从 [kenzok8/small-package](https:/
 
 | 包 | 版本 | 作用 | 默认固件 |
 | --- | --- | --- | --- |
-| `luci-theme-wrtafterai` | 0.3.2 | Quiet Intelligence LuCI 主题（独立设计体系） | 选中，可选 |
+| `luci-theme-wrtafterai` | 0.3.7 | Quiet Intelligence LuCI 主题（独立设计体系） | 选中，可选 |
 | `wrtafterai-mcp` | 0.2.0 | 路由器 MCP 服务与多平台通用 Skill 包（48 工具，含 Docker 管理与一句话部署） | 选中 |
-| `luci-app-wrtafterai-aigw` | 0.1.0 | 「服务 → AI 网关」一页式部署向导，独立分区 + watchdog 回滚 | 选中，可选 |
+| `luci-app-wrtafterai-aigw` | 0.1.18 | 「服务 → AI 网关」一页式部署向导，独立分区 + watchdog 回滚 | 选中，可选 |
 
 ### `luci-theme-wrtafterai` 是可选主题包
 
