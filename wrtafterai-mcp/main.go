@@ -1,12 +1,14 @@
 // wrtafterai-mcp — WrtAfterAI 路由器 MCP Server
-// 子命令: serve / token / setup / tunnel / doctor / version
+// 子命令: serve / token / setup / tunnel / doctor / netsched / version
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
 	"github.com/gitHardie/wrtafterai-mcp/internal/mctl"
+	"github.com/gitHardie/wrtafterai-mcp/internal/netsched"
 	"github.com/gitHardie/wrtafterai-mcp/internal/server"
 )
 
@@ -24,6 +26,7 @@ Usage:
   wrtafterai-mcp tunnel quick                 temporary trycloudflare.com tunnel
   wrtafterai-mcp tunnel set <CF_TOKEN>        persistent named tunnel via cloudflared
   wrtafterai-mcp doctor                       self-check
+  wrtafterai-mcp netsched <cmd> [json]      network scheduler backend
   wrtafterai-mcp version
 `)
 }
@@ -35,6 +38,9 @@ func main() {
 	var err error
 	switch os.Args[1] {
 	case "serve":
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		netsched.StartCollector(ctx)
 		err = server.Run(os.Args[2:], version)
 	case "token":
 		err = mctl.TokenCmd(os.Args[2:])
@@ -44,6 +50,8 @@ func main() {
 		err = mctl.TunnelCmd(os.Args[2:])
 	case "doctor":
 		err = mctl.DoctorCmd(version)
+	case "netsched":
+		netsched.Cmd(os.Args[2:])
 	case "version":
 		fmt.Println("wrtafterai-mcp", version)
 	default:

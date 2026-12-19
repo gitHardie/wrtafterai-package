@@ -1,10 +1,10 @@
 #!/bin/sh
 # 打包多平台 Skill  zip + manifest（供 LuCI 下载区使用）
-# 用法: ./build.sh [版本号，默认 0.2.0]
+# 用法: ./build.sh [版本号，默认 0.3.0]
 set -eu
 
 cd "$(dirname "$0")"
-VERSION="${1:-0.2.0}"
+VERSION="${1:-0.3.0}"
 ZIP="wrtafterai-mcp-skill-${VERSION}.zip"
 ROOT="wrtafterai-router"
 
@@ -37,7 +37,7 @@ manifest = {
     "version": version,
     "file": zip_name,
     "sha256": sha,
-    "tools": 48,
+    "tools": 52,
     "platforms": ["WorkBuddy", "Claude Code", "Coze", "通用 MCP 客户端"],
 }
 Path("manifest.json").write_text(

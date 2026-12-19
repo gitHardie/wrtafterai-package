@@ -1,0 +1,13 @@
+{
+	"admin/network/netsched": {
+		"title": "网络调度",
+		"order": 65,
+		"action": {
+			"type": "view",
+			"path": "wrtafterai/netsched_v0_1_0"
+		},
+		"depends": {
+			"acl": [ "luci-app-wrtafterai-netsched" ]
+		}
+	}
+}

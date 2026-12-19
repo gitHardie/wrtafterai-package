@@ -1,0 +1,36 @@
+# WrtAfterAI 网络调度默认配置；向导与配置页写入，采集器热读取。
+# V0.1 无写/调控能力：write / ai_write 恒 0 且前端灰显。
+config main 'main'
+	option enabled '1'
+	option mode 'auto'
+	option detected_mode ''
+	option wizard_done '0'
+	option wizard_at ''
+	# --- 采集与日志 ---
+	option collect '1'
+	option freq '2'
+	option keep '24'
+	option dnslog '0'
+	option wifi '1'
+	option history '1'
+	option mask '0'
+	option quota_mb '512'
+	option exclude_devices ''
+	option exclude_domains ''
+	# --- 面板参数 ---
+	option refresh '3'
+	option anim '1'
+	option show_unknown '1'
+	option density 'normal'
+	option gran 'hour'
+	# --- 门闩（V0.1 恒 0） ---
+	option write '0'
+	option ai_write '0'
+	# --- 能力（multiwan 指「是否启用出口统计」，与 WAN 个数无关） ---
+	option oc '1'
+	option multiwan '0'
+
+config api 'api'
+	option port '9090'
+	option timeout '3'
+	option secret_mode 'auto'

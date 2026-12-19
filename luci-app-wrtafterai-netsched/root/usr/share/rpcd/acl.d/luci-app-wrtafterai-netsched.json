@@ -1,0 +1,32 @@
+{
+  "luci-app-wrtafterai-netsched": {
+    "description": "WrtAfterAI Network Traffic Scheduler (read-only observation, wizard/config writes)",
+    "read": {
+      "ubus": {
+        "wrtafterai_netsched": [
+          "detect",
+          "status",
+          "flow_view",
+          "query",
+          "ai_context",
+          "config_get"
+        ]
+      },
+      "uci": [
+        "wrtafterai-netsched"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "wrtafterai_netsched": [
+          "config_set",
+          "wizard_apply"
+        ]
+      },
+      "uci": [
+        "wrtafterai-netsched",
+        "dhcp"
+      ]
+    }
+  }
+}

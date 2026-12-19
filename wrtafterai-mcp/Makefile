@@ -6,7 +6,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=wrtafterai-mcp
-PKG_VERSION:=0.2.0
+PKG_VERSION:=0.3.0
 # 配套 Skill 包版本，与 PKG_VERSION 保持一致；改版本后执行 skill/build.sh $(PKG_VERSION)
 SKILL_VERSION:=$(PKG_VERSION)
 PKG_RELEASE:=1

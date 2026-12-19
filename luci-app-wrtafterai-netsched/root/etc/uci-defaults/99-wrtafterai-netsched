@@ -1,0 +1,9 @@
+#!/bin/sh
+# 首启：补齐空配置文件（uci add 不会创建缺失的配置包）、目录与权限。
+# 不改网络、不装包、不启动额外服务；采集由 wrtafterai-mcp 进程按配置起 goroutine。
+CFG=/etc/config/wrtafterai-netsched
+[ -f "$CFG" ] || : > "$CFG"
+mkdir -p /etc/wrtafterai/netsched /tmp/wrtafterai-netsched/tokens /tmp/wrtafterai-netsched/backup
+chmod 700 /etc/wrtafterai/netsched /tmp/wrtafterai-netsched /tmp/wrtafterai-netsched/tokens /tmp/wrtafterai-netsched/backup
+logger -t wrtafterai-netsched 'network scheduler installed; collector follows wrtafterai-mcp service'
+exit 0

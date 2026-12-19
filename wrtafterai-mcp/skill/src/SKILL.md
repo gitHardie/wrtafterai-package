@@ -39,6 +39,9 @@ description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备
 | **改 DNS / 主机名 / 白名单配置** | `router.set_dns_server`、`router.set_hostname`、`router.set_config` |
 | **挂载/卸载硬盘** | `router.disk_mount`、`router.disk_unmount` |
 | **回滚配置** | `router.config_rollback` |
+| **网速慢 / 某网站卡 / 谁在占带宽** | `router.system_info` → `router.net_diagnose` → `router.net_paths` |
+| **某台设备访问过什么 / 有没有异常外联** | `router.net_events`（带设备、时间范围、关键字）→ `router.net_diagnose` |
+| **现在流量走哪 / 给我看一下路径** | `router.net_flow_view` |
 
 完整工具清单、参数与示例见 `references/tools.md`。
 

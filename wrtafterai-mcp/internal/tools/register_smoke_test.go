@@ -55,6 +55,9 @@ func TestRegisterAllListsAllTools(t *testing.T) {
 		// 批4：Docker 管理 + 一句话部署
 		"router.docker_status", "router.docker_app_catalog",
 		"router.docker_container_action", "router.docker_deploy_app",
+		// 网络调度只读域（V0.1）：4 个工具，与 skill/manifest.json 的 tools=52 对齐
+		"router.net_diagnose", "router.net_paths",
+		"router.net_flow_view", "router.net_events",
 	}
 	if len(res.Tools) != len(want) {
 		t.Fatalf("tool count = %d, want %d: %v", len(res.Tools), len(want), keys(got))
