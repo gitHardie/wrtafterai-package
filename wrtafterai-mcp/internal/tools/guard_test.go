@@ -18,6 +18,8 @@ func TestWriteToolSpecsAreRegistered(t *testing.T) {
 		"router.remove_static_lease", "router.block_device", "router.unblock_device",
 		"router.add_port_forward", "router.remove_port_forward", "router.set_dns_server",
 		"router.set_hostname", "router.set_config", "router.config_rollback",
+		// V0.2 网络调度 QoS 三件套
+		"router.net_qos_preview", "router.net_qos_apply", "router.net_qos_rollback",
 	} {
 		spec, ok := Specs[name]
 		if !ok {

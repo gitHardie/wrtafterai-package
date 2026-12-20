@@ -81,7 +81,8 @@ func orUnknown(s string) string {
 }
 
 // Diagnose 一阶段快检：接口/WAN/流量/DNS/代理状态 → 事实/推断/未知分层。
-// 硬规则：允许得出「不需要调控」；V0.1 只到建议，不执行任何写操作。
+// 硬规则：允许得出「不需要调控」；本工具只读，只给建议。真正的 QoS 调控在 tools/netqos.go，
+// 需另行 preview + 用户确认 + apply，不由诊断直接执行。
 func Diagnose(ctx context.Context, c Config, target, scope, phase string) Diagnosis {
 	d := DetectCached(ctx, c)
 	state, note := GetCollectorState()
@@ -135,7 +136,7 @@ func Diagnose(ctx context.Context, c Config, target, scope, phase string) Diagno
 		dg.Recommendation = append(dg.Recommendation, "当前证据未指向本地带宽竞争，不建议调整流量分配")
 	}
 	if scope == "control" || phase == "deep" {
-		dg.Unknowns = append(dg.Unknowns, "V0.1 无调控写能力，调控仅为建议，不会应用任何策略")
+		dg.Unknowns = append(dg.Unknowns, "本诊断只给建议、不直接应用策略；如需调控请走 net_qos_preview 干跑 + 用户确认 + net_qos_apply")
 	}
 	return dg
 }

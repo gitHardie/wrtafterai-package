@@ -19,6 +19,7 @@ type Deps struct {
 // 批2 只读域：resources / diagnostics / services / configview。
 // 批3：disk / logtools（只读增强） + write（受控写）。
 // 网络调度只读域（V0.1）：diagnose / paths / flow_view / events。
+// 网络调度受控写域（V0.2）：net_qos_preview / apply / rollback（走 Guard）。
 // 批4：dockerapps（Docker 管理 + 一句话部署，含 watchdog 事务回滚）。
 func RegisterAll(s *mcp.Server, d *Deps) {
 	RegisterSystem(s)
@@ -40,5 +41,6 @@ func RegisterAll(s *mcp.Server, d *Deps) {
 	RegisterDisk(s, g)
 	RegisterLogTools(s, g)
 	RegisterWriteTools(s, g)
+	RegisterNetQoS(s, g)
 	RegisterDockerApps(s, g)
 }

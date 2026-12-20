@@ -8,7 +8,7 @@ import (
 )
 
 // TestRegisterAllListsAllTools 走真实 mcp.Server 注册 + 内存传输列举，
-// 验证 48 个工具（批1 12 + 批2 13 + 批3 19 + 批4 4）的 input/output struct 能通过 jsonschema 反射。
+// 验证全部工具的 input/output struct 能通过 jsonschema 反射（含 V0.2 的 QoS 三件套）。
 func TestRegisterAllListsAllTools(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, nil)
 	RegisterAll(server, &Deps{})
@@ -55,9 +55,11 @@ func TestRegisterAllListsAllTools(t *testing.T) {
 		// 批4：Docker 管理 + 一句话部署
 		"router.docker_status", "router.docker_app_catalog",
 		"router.docker_container_action", "router.docker_deploy_app",
-		// 网络调度只读域（V0.1）：4 个工具，与 skill/manifest.json 的 tools=52 对齐
+		// 网络调度只读域（V0.1）：4 个工具
 		"router.net_diagnose", "router.net_paths",
 		"router.net_flow_view", "router.net_events",
+		// 网络调度受控写域（V0.2）：QoS 三件套
+		"router.net_qos_preview", "router.net_qos_apply", "router.net_qos_rollback",
 	}
 	if len(res.Tools) != len(want) {
 		t.Fatalf("tool count = %d, want %d: %v", len(res.Tools), len(want), keys(got))

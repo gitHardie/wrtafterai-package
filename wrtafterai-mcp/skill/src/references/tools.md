@@ -1,6 +1,6 @@
 # MCP 工具完整参考
 
-共 **52 个工具**：35 个只读（`readonly` token 可用），17 个受控写（需要 `write` token + 二次确认）。
+共 **55 个工具**：35 个只读（`readonly` token 可用），20 个受控写（需要 `write` token + 二次确认）。
 工具名前缀 `router.`，参数以 JSON 对象传入。无参工具直接传 `{}`。
 
 所有写工具共享三个参数：
@@ -140,8 +140,28 @@ Docker 是固件编译依赖，工具**不会执行 apk add**。请求经过新 
 | `router.net_flow_view` | `range?: string`（10min/1h/6h/24h/7d） | 与 LuCI 面板共用的一次性聚合视图：节点、连线、指标、事件 |
 | `router.net_events` | `filters?: object`, `limit?: int`（≤200） | 回溯查询历史连接事件：哪台设备访问过哪个域名、命中哪条规则/链/出口、上下行字节 |
 
-这 4 个工具与「网络 → 网络调度」页面共用同一份连接事件证据。V0.1 全部只读，不执行任何流量调控或 QoS 写入；
-短连接可能漏采，`note` 字段会说明捕获率限制，不要声称「完整流量审计」。
+这 4 个只读工具与「网络 → 网络调度」页面共用同一份连接事件证据。短连接可能漏采，
+`note` 字段会说明捕获率限制，不要声称「完整流量审计」。
+
+### 网络调度受控写（V0.2 新增，需 write token + 两段式确认）
+
+| 工具 | 参数 | 用途 |
+| --- | --- | --- |
+| `router.net_qos_preview` | `interface: string`, `upload_kbps: int`（100-1000000）, `download_kbps: int`, `qdisc?: string`（cake/fq_codel，默认 cake） | 只读干跑：检查固件依赖、SQM/QoSify 冲突、接口是否为真实 WAN 出口，返回 `supported`、`reasons`、`plan`（影响范围与受保护通道）。不写盘 |
+| `router.net_qos_apply` | 同上 + `confirm?: bool`, `change_id?: string` | 应用单个 CAKE 整形策略到 WAN 出口；先备份 sqm 配置，重启 sqm，失败自动回滚 |
+| `router.net_qos_rollback` | `backup?: string`（可省略，默认最近一次）, `confirm?: bool`, `change_id?: string` | 从时间戳备份恢复 sqm 配置并重启 sqm |
+
+`net_qos_preview` 的 `supported=false` 或 `reasons` 非空时不得 apply。WAN 出口列表来自 `router.net_paths` 的 `wans[]`，
+不要把 LAN / br-lan / lo 传给 `interface`——那会切断管理通道，服务端会拒绝。
+
+QoS 参数示例（干跑 → 执行）：
+
+```json
+// 第一步：干跑
+{ "interface": "wan", "upload_kbps": 90000, "download_kbps": 90000, "qdisc": "cake" }
+// 第二步：执行（change_id 来自第一步返回）
+{ "interface": "wan", "upload_kbps": 90000, "download_kbps": 90000, "confirm": true, "change_id": "<change_id>" }
+```
 
 ## 参数示例
 

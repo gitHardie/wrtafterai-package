@@ -46,7 +46,7 @@ func RegisterNetsched(s *mcp.Server) {
 		Name: "router.net_diagnose",
 		Description: "Diagnose a network problem (slow site, bandwidth contention) from connection-event evidence. " +
 			"Returns observations (facts), hypotheses (inference), unknowns (evidence gaps) and recommendations. " +
-			"May conclude that traffic control is NOT needed. V0.1 is read-only: recommendations are never applied.",
+			"May conclude that traffic control is NOT needed. Read-only: recommendations are never applied here; use net_qos_preview/apply after user confirmation.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in netDiagnoseInput) (*mcp.CallToolResult, netPayloadOutput, error) {
 		c, err := netsched.Load(ctx)
 		if err != nil {

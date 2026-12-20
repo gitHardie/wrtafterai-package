@@ -1,4 +1,5 @@
-// Package netsched：连接事件采集、路径视图与回溯查询（V0.1 只读，无任何调控写能力）。
+// Package netsched：连接事件采集、路径视图与回溯查询；V0.2 另经 MCP 受控写工具提供 QoS 调控。
+// 本包本身只读（采集/检测/查询），QoS 写工具在 tools/netqos.go，共用同一套 Guard。
 // 配置、检测、采集、查询共用本包；ucode 只做参数校验与转发，不实现业务逻辑。
 package netsched
 
@@ -24,7 +25,7 @@ const (
 	// SecretFile 仅在 secret_mode=manual 时生成（600）。
 	SecretFile = "/etc/wrtafterai/netsched/api.secret"
 	// Version 与 LuCI 包 PKG_VERSION 对齐。
-	Version = "0.1.10"
+	Version = "0.2.0"
 )
 
 // APIReadonly 是硬编码的只读接口白名单（不可配置、不可编辑）。
@@ -158,7 +159,7 @@ func Load(ctx context.Context) (Config, error) {
 	c.ExcludeDev = split(get("exclude_devices"))
 	c.ExcludeDomain = split(get("exclude_domains"))
 
-	// V0.1 门闩：没有写/调控工具，开关必须恒为 0，不能让开关撒谎。
+	// 门闩：UI 的通用写/AI 写开关不开放（QoS 调控走独立 MCP 受控工具，不依赖此开关），恒为 0 以免撒谎。
 	c.Write, c.AIWrite = false, false
 	// 分区未 ready 时保留期强制回落 24h。
 	if !PartReady(ctx) {

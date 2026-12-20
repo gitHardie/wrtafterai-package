@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 #
-# WrtAfterAI 网络调度 - 全链路观测与回溯审计（V0.1 只读，无任何调控写能力）
+# WrtAfterAI 网络调度 - 全链路观测、回溯审计与受控 QoS 调控（V0.2）
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-wrtafterai-netsched
-PKG_VERSION:=0.1.10
+PKG_VERSION:=0.2.0
 PKG_RELEASE:=1
 PKG_MAINTAINER:=gitHardie <gitHardie@users.noreply.github.com>
 PKG_LICENSE:=MIT
@@ -21,5 +21,5 @@ endef
 define Package/$(PKG_NAME)/description
   WrtAfterAI Network Traffic Scheduler: connection-event collection, full-path
   evidence, dynamic flow view and retroactive audit for AI-assisted diagnosis.
-  V0.1 is read-only; no traffic-control or QoS writes.
+  V0.2 adds guarded QoS control (dry-run, confirm, backup, rollback) on real WAN egress only.
 endef

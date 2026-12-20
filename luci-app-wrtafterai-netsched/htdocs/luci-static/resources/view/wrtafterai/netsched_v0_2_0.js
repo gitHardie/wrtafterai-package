@@ -47,7 +47,7 @@ var CAPS = [
 	['mask', '展示层脱敏', '域名主体与 IP 尾段脱敏，不改落盘原文'],
 	['anim', '流向动画', '粒子速度编码速率'],
 	['show_unknown', '显示未知路径', '灰虚线表达「判不出」，不假装知道'],
-	['ai_write', 'AI 写能力', 'V0.1 未启用写能力'],
+	['ai_write', 'AI 写能力', '本页未开放；QoS 调控走 MCP 受控工具'],
 	['enabled', '插件总开关', '关闭即停采集与面板数据读取'],
 	['oc', 'OpenClash 集成', '读取 UCI 与只读 API 的规则链上下文'],
 	['multiwan', '多 WAN 出口枚举', 'ip rule / 路由表归属，N 个出口动态枚举']
@@ -698,7 +698,7 @@ function buildAIPrompt(r, eventID, target) {
 		'1. 回答必须区分「事实 / 推断 / 未知」三层，不得把推测写成事实；',
 		'2. 优先排除非带宽因素（代理节点、DNS、无线重传），只有确认真实本地带宽竞争且定位到接口与方向时才建议调控；',
 		'3. 若无本地带宽竞争，明确写「不建议调整流量分配」并到此为止，不硬给策略；',
-		'4. V0.1 只读：任何调控都只是建议，不应用任何策略。');
+		'4. 本页只读：任何调控都只是建议；如需执行由 Skill 走 MCP 受控工具（干跑 + 确认 + 回滚）。');
 	return lines.join('\n');
 }
 
@@ -749,7 +749,7 @@ function paintAIResult(box) {
 	ta.value = a.prompt;
 	d.appendChild(ta);
 	d.appendChild(E2('div', {'class':'ns-hint'}, [
-		'Skill 负责判断、MCP 负责受控能力；页面不代替 AI 下结论。V0.1 只给建议，不应用任何调控策略。']));
+		'Skill 负责判断、MCP 负责受控能力；页面不代替 AI 下结论。本页只给建议，不应用任何调控策略。']));
 	box.appendChild(d);
 }
 
@@ -1037,7 +1037,7 @@ function wizardCaps(c) {
 		var k = cap[0], dis = k === 'ai_write';
 		var r = E2('div', {'class':'ns-check'});
 		r.appendChild(E2('div', {}, [esc(cap[1])]));
-		r.appendChild(E2('div', {'class':'src'}, [dis ? 'V0.1 禁用' : '可覆盖']));
+		r.appendChild(E2('div', {'class':'src'}, [dis ? '未开放' : '可覆盖']));
 		r.appendChild(E2('div', {'class':'ns-hint'}, [esc(cap[2])]));
 		var sw = E2('div', {'class':'ns-sw'+((S.wiz.patch[k] == null ? (S.cfg[k] == 1) : S.wiz.patch[k] == 1) ? ' on':'')+(dis?' dis':'')}, [E2('i', {})]);
 		if (!dis) sw.addEventListener('click', function(){
@@ -1211,7 +1211,7 @@ function paintConfig() {
 		var on = S.patch[k] != null ? S.patch[k] == 1 : S.cfg[k] == 1;
 		var sw = E2('div', {'class':'ns-sw'+(on?' on':'')+(dis?' dis':'')}, [E2('i', {})]);
 		if (!dis) sw.addEventListener('click', function(){ S.patch[k] = on ? 0 : 1; paintConfig(); });
-		r.appendChild(E2('span', {'class':'tag'}, [dis ? 'V0.1 禁用' : '']));
+		r.appendChild(E2('span', {'class':'tag'}, [dis ? '未开放' : '']));
 		r.appendChild(sw); caps.appendChild(r);
 	});
 	var pc = E2('div', {'class':'ns-pane'}); pc.appendChild(caps); cb.appendChild(pc);
@@ -1246,7 +1246,7 @@ function paintConfig() {
 	again.addEventListener('click', function(){ S.wiz.step = 1; S.wiz.done = false; S.wiz.rerun = true; S.wiz.token = ''; S.wiz.patch = {}; S.wizSaveMsg = ''; setTab('wizard'); });
 	var acts = E2('div', {'class':'ns-actions ns-cfg-foot'});
 	acts.appendChild(save); acts.appendChild(again); acts.appendChild(out);
-	acts.appendChild(E2('div', {'class':'ns-foot-note'}, ['V0.1 未启用写能力：write / ai_write 恒为 0 且灰显。全员上网行为日志，只存本地不上传；管理员应告知成员。写入需二次确认，不用点 LuCI 框架的「保存并应用」。']));
+	acts.appendChild(E2('div', {'class':'ns-foot-note'}, ['本页 write / ai_write 恒为 0 且灰显；V0.2 的 QoS 调控走 MCP 受控工具（干跑 + 确认 + 回滚）。全员上网行为日志，只存本地不上传；管理员应告知成员。']));
 	S.body.appendChild(acts);
 }
 

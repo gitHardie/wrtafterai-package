@@ -1,5 +1,5 @@
 # WrtAfterAI 网络调度默认配置；向导与配置页写入，采集器热读取。
-# V0.1 无写/调控能力：write / ai_write 恒 0 且前端灰显。
+# UI 通用写开关 write / ai_write 恒 0 且前端灰显；V0.2 的 QoS 调控走 MCP 受控工具，不依赖这两个开关。
 config main 'main'
 	option enabled '1'
 	option mode 'auto'
@@ -23,7 +23,7 @@ config main 'main'
 	option show_unknown '1'
 	option density 'normal'
 	option gran 'hour'
-	# --- 门闩（V0.1 恒 0） ---
+	# --- 门闩（UI 通用写开关恒 0；QoS 调控走 MCP 受控工具） ---
 	option write '0'
 	option ai_write '0'
 	# --- 能力（multiwan 指「是否启用出口统计」，与 WAN 个数无关） ---

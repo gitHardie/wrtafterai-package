@@ -5,7 +5,7 @@ description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备
 
 # WrtAfterAI 路由器助手
 
-让本地 Agent 通过 MCP 读写家里路由器的状态与配置。当前提供 **52 个工具：35 个只读 + 17 个受控写**。写操作采用白名单、干跑预览、二次确认、自动备份与审计日志，不提供任意 shell。
+让本地 Agent 通过 MCP 读写家里路由器的状态与配置。当前提供 **55 个工具：35 个只读 + 20 个受控写**。写操作采用白名单、干跑预览、二次确认、自动备份与审计日志，不提供任意 shell。
 
 ## 连接前提
 
@@ -42,6 +42,7 @@ description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备
 | **网速慢 / 某网站卡 / 谁在占带宽** | `router.system_info` → `router.net_diagnose` → `router.net_paths` |
 | **某台设备访问过什么 / 有没有异常外联** | `router.net_events`（带设备、时间范围、关键字）→ `router.net_diagnose` |
 | **现在流量走哪 / 给我看一下路径** | `router.net_flow_view` |
+| **确认本地带宽被占、要调控** | `router.net_qos_preview`（干跑）→ 用户确认 → `router.net_qos_apply` → `router.net_qos_rollback`（如需回退） |
 
 完整工具清单、参数与示例见 `references/tools.md`。
 
@@ -62,6 +63,15 @@ description: 通过 MCP 访问 WrtAfterAI 路由器，查询状态、WiFi/设备
    - `change_id` 有效期 5 分钟，只能使用一次。
    - 第二次调用的参数以预览时保存的内容为准，不要自行改写。
    - 如果用户没有明确要求修改，绝不进入第二段。
+
+### 带宽调控（QoS）纪律
+
+只有 `router.net_diagnose` 确认存在**真实本地带宽竞争**、且能定位到接口与方向时，才进入调控流程：
+
+1. `router.net_qos_preview` 干跑：它会检查固件依赖（tc / sqm / cake）、是否与用户自装 SQM/QoSify 冲突、接口是否为真实 WAN 出口。返回的 `supported=false` 或 `reasons` 必须原样转述给用户，**不支持就不要 apply**。
+2. 向用户复述 `plan`（影响范围、限速值、受保护的管理通道）并确认，再走 `router.net_qos_apply` 的两段式确认。
+3. 应用后对比优化前后指标；效果不佳或异常时用 `router.net_qos_rollback` 回退。
+4. **代理节点慢、DNS 异常、Wi-Fi 重传、服务端限流都不是本地带宽问题**，不得用 QoS 处理。详见 `references/network-diagnosis.md` 与 `references/network-traffic-control.md`。
 
 ## 安全约束
 
