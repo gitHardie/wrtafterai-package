@@ -25,7 +25,7 @@ const (
 	// SecretFile 仅在 secret_mode=manual 时生成（600）。
 	SecretFile = "/etc/wrtafterai/netsched/api.secret"
 	// Version 与 LuCI 包 PKG_VERSION 对齐。
-	Version = "0.2.0"
+	Version = "0.2.4"
 )
 
 // APIReadonly 是硬编码的只读接口白名单（不可配置、不可编辑）。
@@ -199,6 +199,8 @@ func (c Config) Public(secretSet bool) map[string]any {
 		"exclude_domains": strings.Join(c.ExcludeDomain, " "),
 		"refresh":         c.Refresh, "anim": c.Anim, "show_unknown": c.ShowUnknown,
 		"density": c.Density, "gran": c.Gran,
+		// write / ai_write 为保留门闩：恒 false，不驱动任何写路径。
+		// QoS / 限流写操作走 netsched 独立子命令（文件令牌 + 备份 + 审计），与这两个字段无关。
 		"write": false, "ai_write": false,
 		"oc": c.OC, "multiwan": c.MultiWAN,
 		"port": c.Port, "timeout": c.Timeout, "secret_mode": c.SecretMode,

@@ -67,6 +67,21 @@ function valid_int(v, lo, hi) {
 	let n = int(v);
 	return n >= lo && n <= hi;
 }
+function valid_ip(s) {
+	if (type(s) != 'string' || length(s) > 15) return false;
+	// 只接受点分四段十进制 IPv4，段值 1-254 段首（后端再做 net.ParseIP 精校）。
+	let parts = split(s, '.');
+	if (length(parts) != 4) return false;
+	for (let p in parts) {
+		if (match(p, /^\d{1,3}$/) == null) return false;
+		let n = int(p);
+		if (n < 0 || n > 255) return false;
+	}
+	return true;
+}
+function valid_mode(s) { return s == 'temp' || s == 'long'; }
+function valid_rate(v) { return type(v) == 'int' && v >= 1 && v <= 1000; }
+
 function valid_patch(p) {
 	if (type(p) != 'object') return false;
 	for (let k in p) {
@@ -152,6 +167,89 @@ methods.wizard_apply = {
 		if (a.token != null && a.token != '' && !valid_token(a.token)) return fail('确认令牌格式非法');
 		if (type(a.payload || {}) != 'object') return fail('payload 参数非法');
 		return backend('wizard_apply', { token: a.token || '', payload: a.payload || {} });
+	}
+};
+
+// ---- 流量调度：按 IP 临时/长期限流（V0.2.1）----
+// 执行逻辑在 wrtafterai-mcp netsched 子命令；token 为文件型一次性令牌（跨进程有效）。
+methods.ip_limit_status = {
+	call: function() { return backend('ip_limit_status'); }
+};
+
+methods.ip_limit_preview = {
+	args: { ip: 'ip', up_mbps: 32, down_mbps: 32, mode: 'mode', ttl: 32 },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_ip(a.ip)) return fail('目标 IP 非法');
+		if (!valid_rate(a.up_mbps) || !valid_rate(a.down_mbps)) return fail('限速值必须是 1-1000 的整数');
+		if (!valid_mode(a.mode)) return fail('策略类型非法');
+		if (a.ttl != null && !valid_int(a.ttl, 0, 86400)) return fail('有效期非法');
+		return backend('ip_limit_preview', { ip: a.ip, up_mbps: int(a.up_mbps), down_mbps: int(a.down_mbps),
+			mode: a.mode, ttl: int(a.ttl || 0) });
+	}
+};
+
+methods.ip_limit_apply = {
+	args: { ip: 'ip', up_mbps: 32, down_mbps: 32, mode: 'mode', ttl: 32, token: 'token' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_ip(a.ip)) return fail('目标 IP 非法');
+		if (!valid_rate(a.up_mbps) || !valid_rate(a.down_mbps)) return fail('限速值必须是 1-1000 的整数');
+		if (!valid_mode(a.mode)) return fail('策略类型非法');
+		if (a.ttl != null && !valid_int(a.ttl, 0, 86400)) return fail('有效期非法');
+		if (a.token != null && a.token != '' && !valid_token(a.token)) return fail('确认令牌格式非法');
+		return backend('ip_limit_apply', { ip: a.ip, up_mbps: int(a.up_mbps), down_mbps: int(a.down_mbps),
+			mode: a.mode, ttl: int(a.ttl || 0), token: a.token || '' });
+	}
+};
+
+methods.ip_limit_revoke = {
+	args: { ip: 'ip', token: 'token' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_ip(a.ip)) return fail('目标 IP 非法');
+		if (a.token != null && a.token != '' && !valid_token(a.token)) return fail('确认令牌格式非法');
+		return backend('ip_limit_revoke', { ip: a.ip, token: a.token || '' });
+	}
+};
+
+// ---- 流量调度：全局带宽整形（CAKE / sqm UCI，V0.2.1）----
+// 执行逻辑在 wrtafterai-mcp netsched 子命令；token 为文件型一次性令牌（跨进程有效）。
+function valid_mbps(v) { return valid_int(v, 1, 1000); }
+function valid_iface(s) { return type(s) == 'string' && match(s, /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/) != null; }
+
+methods.qos_status = {
+	call: function() { return backend('qos_status'); }
+};
+
+methods.qos_preview = {
+	args: { interface: 'interface', up_mbps: 32, down_mbps: 32 },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_iface(a.interface)) return fail('WAN 出口名非法');
+		if (!valid_mbps(a.up_mbps) || !valid_mbps(a.down_mbps)) return fail('总带宽必须是 1-1000 Mbps 的整数');
+		return backend('qos_preview', { interface: a.interface, up_mbps: int(a.up_mbps), down_mbps: int(a.down_mbps) });
+	}
+};
+
+methods.qos_apply = {
+	args: { interface: 'interface', up_mbps: 32, down_mbps: 32, token: 'token' },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_iface(a.interface)) return fail('WAN 出口名非法');
+		if (!valid_mbps(a.up_mbps) || !valid_mbps(a.down_mbps)) return fail('总带宽必须是 1-1000 Mbps 的整数');
+		if (a.token != null && a.token != '' && !valid_token(a.token)) return fail('确认令牌格式非法');
+		return backend('qos_apply', { interface: a.interface, up_mbps: int(a.up_mbps), down_mbps: int(a.down_mbps), token: a.token || '' });
+	}
+};
+
+methods.qos_rollback = {
+	args: { backup: 'backup', token: 'token' },
+	call: function(req) {
+		let a = req.args || {};
+		if (a.backup != null && a.backup != '' && !valid_key(a.backup)) return fail('备份名格式非法');
+		if (a.token != null && a.token != '' && !valid_token(a.token)) return fail('确认令牌格式非法');
+		return backend('qos_rollback', { backup: a.backup || '', token: a.token || '' });
 	}
 };
 

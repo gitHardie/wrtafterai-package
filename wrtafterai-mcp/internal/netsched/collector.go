@@ -33,8 +33,33 @@ type deviceInfo struct {
 
 // StartCollector 在 serve 进程内起一个 goroutine；不新建 procd 服务、不新增监听端口。
 func StartCollector(ctx context.Context) {
+	// 重启后 tc 规则随内核丢失，但策略持久化在 /etc：先重建，避免页面显示"生效中"却无规则。
+	go restoreIPLimits(ctx)
 	c := &Collector{active: map[string]*activeConn{}}
 	go c.loop(ctx)
+}
+
+// restoreIPLimits 在 serve 启动时重建所有未过期策略的 tc 规则，并清掉过期项。
+// 只在后台执行一次，失败不影响采集器主流程。
+func restoreIPLimits(ctx context.Context) {
+	_, _ = expireRules(ctx)
+	st := readIPLimitState()
+	wans, err := Wans(ctx)
+	if err != nil || len(wans) == 0 {
+		return // WAN 尚未就绪时跳过；真机若需网络起来后恢复，可后续挂 hotplug。
+	}
+	live := map[string]bool{}
+	for _, w := range wans {
+		if w.Device != "" {
+			live[w.Device] = true
+		}
+	}
+	for _, r := range st.Rules {
+		if !live[r.Iface] {
+			continue // 策略记的出口已不存在，跳过，避免挂到错误设备。
+		}
+		tcRule(ctx, "add", r.Iface, r)
+	}
 }
 
 func (c *Collector) loop(ctx context.Context) {

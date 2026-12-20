@@ -22,7 +22,15 @@ var RPC = {
 	ctx:    rpc.declare({ object: 'wrtafterai_netsched', method: 'ai_context', params: ['event_id', 'target'] }),
 	get:    rpc.declare({ object: 'wrtafterai_netsched', method: 'config_get' }),
 	set:    rpc.declare({ object: 'wrtafterai_netsched', method: 'config_set', params: ['token', 'patch'] }),
-	wizard: rpc.declare({ object: 'wrtafterai_netsched', method: 'wizard_apply', params: ['token', 'payload'] })
+	wizard: rpc.declare({ object: 'wrtafterai_netsched', method: 'wizard_apply', params: ['token', 'payload'] }),
+	ipls:   rpc.declare({ object: 'wrtafterai_netsched', method: 'ip_limit_status' }),
+	iplp:   rpc.declare({ object: 'wrtafterai_netsched', method: 'ip_limit_preview', params: ['ip','up_mbps','down_mbps','mode','ttl'] }),
+	ipl_a:  rpc.declare({ object: 'wrtafterai_netsched', method: 'ip_limit_apply', params: ['ip','up_mbps','down_mbps','mode','ttl','token'] }),
+	ipl_r:  rpc.declare({ object: 'wrtafterai_netsched', method: 'ip_limit_revoke', params: ['ip','token'] }),
+	qsts:   rpc.declare({ object: 'wrtafterai_netsched', method: 'qos_status' }),
+	qstp:   rpc.declare({ object: 'wrtafterai_netsched', method: 'qos_preview', params: ['interface','up_mbps','down_mbps'] }),
+	qsta:   rpc.declare({ object: 'wrtafterai_netsched', method: 'qos_apply', params: ['interface','up_mbps','down_mbps','token'] }),
+	qstr:   rpc.declare({ object: 'wrtafterai_netsched', method: 'qos_rollback', params: ['backup','token'] })
 };
 
 var C = { cyan: '#2DD4FF', ember: '#FF7A29', gray: '#6B7686', ink: '#0B0E14' };
@@ -36,7 +44,13 @@ var S = {
 	banner: '', sel: null, loadMsg: '',
 	focusSec: 5, focusDev: '', lockDev: '', flowHost: null, focusText: null,
 	// AI 诊断上下文存在状态里：总览每 refresh 秒重绘整页，结果区按状态重建，不再一闪而过。
-	ai: { state: 'idle', data: null, prompt: '', eventID: '', target: '', err: '', copy: '' }
+	ai: { state: 'idle', data: null, prompt: '', eventID: '', target: '', err: '', copy: '' },
+	// 流量调度（V0.2.1）：按 IP 限流的策略列表与两阶段确认状态。
+	tc: { rules: [], ready: false, err: '', ip: '', up: 20, down: 50, mode: 'temp', ttl: 1800,
+	      token: '', msg: '', sel: '',
+	      // 全局整形：status 回显 + 表单 + 一次点击静默两阶段写入
+	      qos: { on: false, iface: '', up: 300, down: 1000, source: 'none', available: [],
+	             token: '', msg: '', msgErr: false } }
 };
 
 var CAPS = [
@@ -47,10 +61,9 @@ var CAPS = [
 	['mask', '展示层脱敏', '域名主体与 IP 尾段脱敏，不改落盘原文'],
 	['anim', '流向动画', '粒子速度编码速率'],
 	['show_unknown', '显示未知路径', '灰虚线表达「判不出」，不假装知道'],
-	['ai_write', 'AI 写能力', '本页未开放；QoS 调控走 MCP 受控工具'],
 	['enabled', '插件总开关', '关闭即停采集与面板数据读取'],
 	['oc', 'OpenClash 集成', '读取 UCI 与只读 API 的规则链上下文'],
-	['multiwan', '多 WAN 出口枚举', 'ip rule / 路由表归属，N 个出口动态枚举']
+	['multiwan', '出口路径统计', 'multiwan 模式下是否按 ip rule / 路由表实测出口；关则出口标未知（与 WAN 个数无关）']
 ];
 
 var CHECK_DESC = {
@@ -239,10 +252,78 @@ function styles() {
 	.ns-wait .ns-hint{flex-basis:100%}
 	.ns-spin{width:9px;height:9px;border:2px solid rgba(45,212,255,.25);border-top-color:#2DD4FF;border-radius:50%;animation:nsrot .8s linear infinite}
 	@keyframes nsrot{to{transform:rotate(360deg)}}
+	/* 流量调度 V0.2.1 */
+	.ns-tc-eng{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+	.ns-tc-metric{border:1px solid rgba(45,212,255,.14);border-radius:5px;padding:10px;background:rgba(45,212,255,.03)}
+	.ns-tc-metric .k{font-size:10px;color:#7E8CA0;letter-spacing:.4px}
+	.ns-tc-metric .v{font-size:14px;color:#2DD4FF;font-weight:600;margin-top:3px}
+	.ns-tc-metric .v.ok{color:#8ED9C0} .ns-tc-metric .v.warn{color:#FF7A29}
+	.ns-tc-metric .s{font-size:9px;color:#5C6878;margin-top:2px}
+	.ns-tc-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+	@media(max-width:1000px){.ns-tc-main{grid-template-columns:1fr}}
+	.ns-tc-scope-line{border-bottom:1px dashed rgba(45,212,255,.18);padding-bottom:9px;margin:-2px 0 12px;font-size:10px;line-height:1.75;color:#7E8CA0}
+	.ns-tc-scope-line b{color:#9FB0C4}
+	.ns-tc-op{display:inline-flex;gap:5px}
+	.ns-tc-fld{margin-bottom:11px}
+	.ns-tc-fld label{display:block;font-size:10px;color:#7E8CA0;margin-bottom:4px;letter-spacing:.4px}
+	/* 上下行合并一行；设备卡固定高度，让左列有稳定下限，表格区内部滚动。 */
+	.ns-tc-fld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+	.ns-tc-devcard{display:flex;flex-direction:column;height:340px}
+	.ns-tc-tbl-wrap{flex:1;min-height:0;overflow:auto}
+	.ns-tc-unit{display:flex;align-items:center;gap:7px}
+	.ns-tc-unit .ns-in{flex:1}
+	.ns-tc-unit span{font-size:10px;color:#7E8CA0}
+	.ns-tc-seg{display:flex;gap:5px;flex-wrap:wrap}
+	.ns-tc-seg button{background:rgba(45,212,255,.06);border:1px solid rgba(45,212,255,.18);color:#9FB0C4;
+		border-radius:4px;padding:6px 10px;font-size:11px;cursor:pointer;font-family:inherit}
+	.ns-tc-seg button.on{background:rgba(45,212,255,.22);border-color:#2DD4FF;color:#2DD4FF;font-weight:600}
+	.ns-tc-scope{border-left:2px solid #2DD4FF;background:rgba(45,212,255,.04);padding:9px 11px;font-size:11px;line-height:1.8;color:#9FB0C4}
+	.ns-tc-scope b{color:#2DD4FF} .ns-tc-scope .warn{color:#FF7A29}
+	.ns-tc-prev{border:1px dashed rgba(45,212,255,.3);border-radius:5px;padding:10px 11px;background:rgba(45,212,255,.03);
+		font-size:11px;color:#9FB0C4;line-height:1.85;min-height:88px;white-space:pre-line}
+	.ns-tc-prev .k{color:#7E8CA0} .ns-tc-prev .v{color:#2DD4FF} .ns-tc-prev b{color:#8ED9C0}
+	.ns-tc-row:hover{background:rgba(45,212,255,.06)}
+	.ns-tc-row.sel{background:rgba(45,212,255,.13);box-shadow:inset 2px 0 0 #2DD4FF}
+	.ns-tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+	.ns-tag.on{color:#8ED9C0;border-color:rgba(142,217,192,.45);background:rgba(142,217,192,.08)}
+	.ns-tc-policy{display:flex;align-items:center;gap:10px;border:1px solid rgba(45,212,255,.3);border-radius:6px;
+		padding:10px 12px;background:rgba(45,212,255,.05);margin-bottom:8px;flex-wrap:wrap}
+	.ns-tc-policy.long{border-color:rgba(142,217,192,.4);background:rgba(142,217,192,.05)}
+	.ns-tc-policy .ico{width:32px;height:32px;border-radius:50%;border:2px solid #2DD4FF;display:flex;
+		align-items:center;justify-content:center;color:#2DD4FF;font-size:14px;flex:none}
+	.ns-tc-policy.long .ico{border-color:#8ED9C0;color:#8ED9C0}
+	.ns-tc-policy .body{flex:1;min-width:220px}
+	.ns-tc-policy .body .l1{color:#D7DEE8;font-size:12px;font-weight:600}
+	.ns-tc-policy .body .l2{color:#7E8CA0;font-size:10px;margin-top:2px}
+	.ns-tc-left{color:#FF7A29;font-size:11px;font-weight:600}
+	.ns-tc-left.long{color:#8ED9C0}
+	.ns-tc-pill{font-size:9px;border-radius:9px;padding:1px 7px;border:1px solid rgba(45,212,255,.3);color:#2DD4FF}
+	.ns-tc-pill.long{color:#8ED9C0;border-color:rgba(142,217,192,.35)}
+	.ns-tc-msg{font-size:11px;line-height:1.7;margin:8px 0;padding:7px 10px;border-radius:4px;background:rgba(45,212,255,.05);color:#8ED9C0}
+	.ns-tc-msg.err{color:#FF7A29;background:rgba(255,122,41,.07)}
 	`]);
 }
 
 /* ---------------- 数据（全部后台并行，互不等待） ---------------- */
+// 流量调度：读取策略列表（读时惰性清除过期项）。
+function loadIPLimit() {
+	return RPC.ipls().then(function(r){
+		S.tc.rules = (r && r.rules) || []; S.tc.ready = true; S.tc.err = '';
+		if (S.tab === 'tc') paintTrafficControl();
+	}).catch(function(e){ S.tc.ready = true; S.tc.err = String(e); if (S.tab === 'tc') paintTrafficControl(); });
+}
+function loadQoS() {
+	var q = S.tc.qos;
+	return RPC.qsts().then(function(r){
+		if (!r) return;
+		q.on = r.on === true; q.source = r.source || 'none';
+		q.available = (r.available || []).slice();
+		q.iface = q.iface || r.interface || (q.available[0] || '');
+		if (r.up_mbps) q.up = r.up_mbps;
+		if (r.down_mbps) q.down = r.down_mbps;
+		if (S.tab === 'tc') paintTrafficControl();
+	}).catch(function(e){ q.msg = '状态读取失败：'+String(e); q.msgErr = true; if (S.tab === 'tc') paintTrafficControl(); });
+}
 function loadStatus() {
 	return RPC.status().then(function(r){ S.status = r || {}; S.ready.status = true; if (S.tab === 'overview') paintOverview(); })
 		.catch(function(e){ S.status = { error: String(e) }; S.ready.status = true; });
@@ -287,7 +368,7 @@ function bootstrap() {
 	return RPC.get().then(function(r){
 		S.cfg = r || {}; S.ready.cfg = true;
 		var h = String(location.hash || '').replace('#','');
-		if (['overview','audit','wizard','config'].indexOf(h) >= 0) S.tab = h;
+		if (['overview','tc','audit','wizard','config'].indexOf(h) >= 0) S.tab = h;
 		else S.tab = wizardDone() ? 'overview' : 'wizard';
 		renderTabs();
 		setTab(S.tab);
@@ -306,7 +387,7 @@ function bootstrap() {
 function renderTabs() {
 	if (!S.tabs) return;
 	S.tabs.innerHTML = '';
-	var list = [['overview','总览'],['audit','回溯审计']];
+	var list = [['overview','总览'],['tc','流量调度'],['audit','回溯审计']];
 	if (!wizardDone() || S.wiz.rerun) list.push(['wizard','初始化向导']);
 	list.push(['config','设置']);
 	list.forEach(function(t){
@@ -335,6 +416,7 @@ function setTab(t) {
 	if (S.tab === 'overview' && S.ready.flow) startPolling();
 	if (S.tab === 'wizard' && !S.ready.detect) loadDetect();
 	if (S.tab === 'audit' && !S.ready.query) loadQuery();
+	if (S.tab === 'tc') { loadIPLimit(); loadQoS(); }
 	paintBody();
 }
 
@@ -343,6 +425,7 @@ function paintBody() {
 	S.bannerEl.innerHTML = S.cfgError ? '<div class="ns-note err">' + esc(S.cfgError) + '</div>' : '';
 	if (!S.ready.cfg) return paintBoot();
 	if (S.tab === 'overview') paintOverview();
+	else if (S.tab === 'tc') paintTrafficControl();
 	else if (S.tab === 'audit') paintAudit();
 	else if (S.tab === 'wizard') paintWizard();
 	else paintConfig();
@@ -793,6 +876,400 @@ function aiEntry(eventID, target, host) {
 }
 
 /* ---------------- 回溯审计 ---------------- */
+/* ---------------- 流量调度 V0.2.1 ----------------
+ * 两层 QoS：全局 CAKE（接口整形，走 V0.2 net_qos_*）+ 按 IP 限流（flower+police）。
+ * 全局整形通过后端复用 sqm UCI；本页按 IP 部分走 netsched 子命令（文件 token 两阶段）。
+ */
+function isIPv4(s) {
+	s = String(s || '').trim();
+	if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(s)) return false;
+	return s.split('.').every(function(x){ return Number(x) >= 0 && Number(x) <= 255; });
+}
+function tcDevices() {
+	var f = S.flow || {};
+	var out = [];
+	(f.nodes || []).forEach(function(n){
+		if (n.kind !== 'device') return;
+		var label = n.label || n.dev || '未知设备';
+		// 显示名是探测到的主机名；限流目标必须是后端透出的真实 IPv4（dev_ip），
+		// 绝不能把主机名写进按 IP 限流策略。没有合法 IP 时只展示、不可限速。
+		var ip = isIPv4(n.dev_ip) ? n.dev_ip : (isIPv4(n.dev) ? n.dev : '');
+		out.push({ label: label, ip: ip, dev: n.dev || label, mb: n.bytes || 0, conns: n.conns || 0 });
+	});
+	// 去重（同一设备名可能多节点），按流量降序。
+	var seen = {}, uniq = [];
+	out.forEach(function(d){
+		var k = d.dev || d.label;
+		if (seen[k]) return; seen[k] = 1; uniq.push(d);
+	});
+	uniq.sort(function(a,b){ return (b.mb||0) - (a.mb||0); });
+	return uniq;
+}
+function tcLimited(ip) {
+	for (var i=0;i<S.tc.rules.length;i++) if (S.tc.rules[i].ip === ip) return S.tc.rules[i];
+	return null;
+}
+function tcLeft(v) {
+	v = Number(v||0); var m = Math.floor(v/60), s = v%60;
+	return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+function tcMsg(text, isErr) {
+	return E2('div', {'class':'ns-tc-msg'+(isErr?' err':'')}, [text]);
+}
+
+function paintTrafficControl() {
+	var host = S.body;
+	host.innerHTML = '';
+	var t = S.tc;
+	var wrap = E2('div', {});
+
+	// 标题
+	var title = E2('div', {'class':'ns-card'});
+	title.appendChild(E2('h3', {}, ['流量调度', E2('span', {'class':'ns-tag'}, ['V0.2.4 / 直接设置 · 自动备份'])]));
+	title.appendChild(E2('div', {'class':'ns-hint'}, [
+		'两层 QoS（服务质量 / 带宽控制）互不覆盖：全局 CAKE 整形整条 WAN 出口，按 IP 限流只掐指定设备。',
+		E2('br', {}),
+		'应用即写：前端自动完成依赖校验与确认，后端保留写前备份、失败回滚与全程审计，不再单独展示干跑步骤。'
+	]));
+	wrap.appendChild(title);
+
+	// 引擎状态
+	var eng = E2('div', {'class':'ns-card'});
+	eng.appendChild(E2('h3', {}, ['流控引擎状态', E2('span', {'class':'ns-tag'}, ['READ ONLY'])]));
+	var grid = E2('div', {'class':'ns-tc-eng'});
+	[['tc 命令', '可用 · flower + police', '按 IP 硬限速所需能力', 'ok'],
+	 ['接口整形 CAKE', '已启用', 'V0.2 全局公平队列 · WAN 出口', 'ok'],
+	 ['挂载出口', '运行时枚举', '仅 WAN，管理通道不受影响', ''],
+	 ['生效策略', t.rules.length + ' 条', '临时到期自动撤销 / 长期手动撤销', t.rules.length ? 'warn' : 'ok']
+	].forEach(function(x){
+		var m = E2('div', {'class':'ns-tc-metric'});
+		m.appendChild(E2('div', {'class':'k'}, [x[0]]));
+		m.appendChild(E2('div', {'class':'v'+(x[3]?' '+x[3]:'')}, [x[1]]));
+		m.appendChild(E2('div', {'class':'s'}, [x[2]]));
+		grid.appendChild(m);
+	});
+	eng.appendChild(grid);
+	wrap.appendChild(eng);
+
+	// 主布局：左 = 设备表 + 已生效策略；右 = 全局整形 + 按 IP 限流
+	var main = E2('div', {'class':'ns-tc-main'});
+	var colL = E2('div', {});
+	var colR = E2('div', {});
+
+	// ===== 左列：设备实时流量 =====
+	var devCard = E2('div', {'class':'ns-card ns-tc-devcard'});
+	var devAll = tcDevices(), devLimit = 8, devs = devAll.slice(0, devLimit);
+	var devTag = devAll.length > devLimit
+		? '共 '+devAll.length+' 台 · 仅显示流量前 '+devLimit+' 台 · 点行选中'
+		: '近 5 分钟聚合 · 点行选中，操作列限流 / 看路径';
+	devCard.appendChild(E2('h3', {}, ['设备实时流量', E2('span', {'class':'ns-tag'}, [devTag])]));
+	var devBody = E2('div', {'class':'ns-tc-tbl-wrap'});
+	if (!S.ready.flow) {
+		devBody.appendChild(E2('div', {'class':'ns-hint'}, ['正在读取连接事件…']));
+	} else if (!devs.length) {
+		devBody.appendChild(E2('div', {'class':'ns-hint'}, ['暂无设备流量数据。采集器启动后，这里会列出可限速的设备。']));
+	} else {
+		var tbl = E2('table', {'class':'ns-table'});
+		var thead = E2('tr', {});
+		['设备 / 源地址','下行','上行','连接','策略','操作'].forEach(function(h){ thead.appendChild(E2('th', {}, [h])); });
+		tbl.appendChild(E2('thead', {}, [thead]));
+		var tb = E2('tbody', {});
+		function selectDevice(ip) {
+			if (!ip) return;
+			t.ip = ip; t.sel = ip; t.up = 20; t.down = 50; t.mode = 'temp'; t.ttl = 1800;
+			t.token = ''; t.msg = ''; t.msgErr = false;
+			paintTrafficControl();
+			var inp = host.querySelector('#ntc-ip'); if (inp) inp.focus();
+		}
+		function gotoPath(dev) {
+			if (!dev) return;
+			// 总览聚焦按主机名(nd.dev)匹配，不能用 IP。
+			S.lockDev = dev; S.focusDev = dev;
+			setTab('overview');
+		}
+		devs.forEach(function(d){
+			var selected = d.ip && t.sel === d.ip;
+			var row = E2('tr', {'class':'ns-tc-row'+(selected?' sel':''), style:d.ip?'cursor:pointer':''});
+			if (d.ip) {
+				row.addEventListener('click', (function(ip){ return function(){ selectDevice(ip); }; })(d.ip));
+			}
+			var lim = d.ip ? tcLimited(d.ip) : null;
+			row.appendChild(E2('td', {}, [(selected?'▸ ':'') + d.label + (d.ip && d.ip!==d.label ? ' · '+d.ip : '')]));
+			row.appendChild(E2('td', {}, [mb(d.mb)]));
+			row.appendChild(E2('td', {}, ['—']));
+			row.appendChild(E2('td', {}, [String(d.conns||0)]));
+			row.appendChild(E2('td', {}, [lim ? E2('span', {'class':'ns-tc-pill'+(lim.mode==='long'?' long':'')},
+				[lim.mode==='long'?'长期':'限流中']) : E2('span', {'class':'ns-hint'}, [d.ip?'未限制':'无 IP'])]));
+			var op = E2('td', {});
+			var wrapBtn = E2('span', {'class':'ns-tc-op'}), hasBtn = false;
+			if (d.ip) {
+				var b = E2('button', {'class':'ns-btn', style:'padding:3px 8px;font-size:10px'}, ['限流']);
+				b.addEventListener('click', (function(ip){ return function(ev){
+					if (ev && ev.stopPropagation) ev.stopPropagation();
+					selectDevice(ip);
+				}; })(d.ip));
+				wrapBtn.appendChild(b); hasBtn = true;
+			}
+			if (d.dev) {
+				var bp = E2('button', {'class':'ns-btn ghost', style:'padding:3px 8px;font-size:10px'}, ['路径']);
+				bp.addEventListener('click', (function(dev){ return function(ev){
+					if (ev && ev.stopPropagation) ev.stopPropagation();
+					gotoPath(dev);
+				}; })(d.dev));
+				wrapBtn.appendChild(bp); hasBtn = true;
+			}
+			op.appendChild(hasBtn ? wrapBtn : E2('span', {'class':'ns-hint'}, ['—']));
+			row.appendChild(op);
+			tb.appendChild(row);
+		});
+		tbl.appendChild(tb);
+		devBody.appendChild(tbl);
+	}
+	devCard.appendChild(devBody);
+	colL.appendChild(devCard);
+
+	// ===== 右上：全局带宽整形 =====
+	var q = S.tc.qos;
+	var qosCard = E2('div', {'class':'ns-card'});
+	var qosState = q.on
+		? '已应用 · 上行 ≤ '+q.up+' / 下行 ≤ '+q.down+' Mbps（出口 '+q.iface+'）'
+		: '未设总带宽上限 · CAKE 公平队列运行中';
+	qosCard.appendChild(E2('h3', {}, [
+		'全局带宽整形',
+		E2('span', {'class':'ns-tag'+(q.on?' on':'')}, [q.on ? '已应用' : '未设限'])
+	]));
+	qosCard.appendChild(E2('div', {'class':'ns-tc-scope-line'}, [
+		'当前：'+qosState, E2('br', {}),
+		'作用域：整条 WAN 出口 · CAKE 按流公平 · 脚本 piece_of_cake.qos · 管理通道不受影响', E2('br', {}),
+		'与自装 SQM / QoSify 冲突时拒绝接管 · 写前备份，失败回滚，全程审计'
+	]));
+
+	var qfIf = E2('div', {'class':'ns-tc-fld'});
+	qfIf.appendChild(E2('label', {}, ['WAN 出口（仅运行时枚举出的 WAN，管理口不可选）']));
+	var ifSel = E2('select', {'class':'ns-in', id:'ntc-qos-if'});
+	var ifOpts = q.available.length ? q.available : (q.iface ? [q.iface] : ['wan']);
+	ifOpts.forEach(function(n){
+		var o = E2('option', {value:n}, [n]);
+		if (n === q.iface) o.selected = true;
+		ifSel.appendChild(o);
+	});
+	ifSel.addEventListener('change', function(){ q.iface = ifSel.value; q.token=''; q.msg=''; });
+	qfIf.appendChild(ifSel); qosCard.appendChild(qfIf);
+
+	// 上下行合并一行：内容量小，不必各占一行。
+	var qfRate = E2('div', {'class':'ns-tc-fld-row'});
+	var qfUp = E2('div', {'class':'ns-tc-fld'});
+	qfUp.appendChild(E2('label', {}, ['上行带宽（Mbps）']));
+	var upIn = E2('input', {'class':'ns-in', id:'ntc-qos-up', type:'number', min:'1', max:'1000', value:String(q.up)});
+	upIn.addEventListener('input', function(){ q.up = parseInt(upIn.value,10)||0; q.token=''; });
+	qfUp.appendChild(upIn); qfRate.appendChild(qfUp);
+
+	var qfDown = E2('div', {'class':'ns-tc-fld'});
+	qfDown.appendChild(E2('label', {}, ['下行带宽（Mbps）']));
+	var downIn = E2('input', {'class':'ns-in', id:'ntc-qos-down', type:'number', min:'1', max:'1000', value:String(q.down)});
+	downIn.addEventListener('input', function(){ q.down = parseInt(downIn.value,10)||0; q.token=''; });
+	qfDown.appendChild(downIn); qfRate.appendChild(qfDown);
+	qosCard.appendChild(qfRate);
+
+	var qacts = E2('div', {'class':'ns-tc-actions'});
+	var bApply = E2('button', {'class':'ns-btn primary'}, ['应用全局整形']);
+	bApply.addEventListener('click', function(){ qosApply(); });
+	var bRoll = E2('button', {'class':'ns-btn warn'}, ['回滚到未设限']);
+	bRoll.addEventListener('click', function(){ qosRollback(); });
+	qacts.appendChild(bApply); qacts.appendChild(bRoll);
+	qosCard.appendChild(qacts);
+	if (q.msg) qosCard.appendChild(tcMsg(q.msg, q.msgErr));
+	colR.appendChild(qosCard);
+
+	// ===== 右下：按 IP 限流 =====
+	var limitCard = E2('div', {'class':'ns-card'});
+	limitCard.appendChild(E2('h3', {}, ['按 IP 限流', E2('span', {'class':'ns-tag'}, [t.ip ? ('目标 '+t.ip) : '点设备填入或手动输入 IP'])]));
+	limitCard.appendChild(E2('div', {'class':'ns-tc-scope-line'}, [
+		'仅对目标 IP 生效 · 上行按 src IP、下行按 dst IP 匹配 · 管理通道不限速', E2('br', {}),
+		'与自装 QoSify 冲突时拒绝接管 · 写前备份，失败回滚，全程审计'
+	]));
+
+	var fldIP = E2('div', {'class':'ns-tc-fld'});
+	fldIP.appendChild(E2('label', {}, ['目标 IP（可手动填写，点设备行自动填入）']));
+	var ipIn = E2('input', {'class':'ns-in', id:'ntc-ip', type:'text', placeholder:'例如 192.168.1.23', value:t.ip||''});
+	ipIn.addEventListener('input', function(){ t.ip = ipIn.value.trim(); });
+	fldIP.appendChild(ipIn); limitCard.appendChild(fldIP);
+
+	var fldMode = E2('div', {'class':'ns-tc-fld'});
+	fldMode.appendChild(E2('label', {}, ['策略类型']));
+	var segMode = E2('div', {'class':'ns-tc-seg'});
+	[['temp','临时 · 到期自动撤销'],['long','长期 · 仅手动撤销']].forEach(function(o){
+		var b = E2('button', {'class':t.mode===o[0]?'on':''}, [o[1]]);
+		b.addEventListener('click', function(){ t.mode=o[0]; t.token=''; t.msg=''; paintTrafficControl(); });
+		segMode.appendChild(b);
+	});
+	fldMode.appendChild(segMode); limitCard.appendChild(fldMode);
+
+	if (t.mode === 'temp') {
+		var fldTTL = E2('div', {'class':'ns-tc-fld'});
+		fldTTL.appendChild(E2('label', {}, ['有效期']));
+		var segTTL = E2('div', {'class':'ns-tc-seg'});
+		[[900,'15 分钟'],[1800,'30 分钟'],[3600,'1 小时'],[14400,'4 小时']].forEach(function(o){
+			var b = E2('button', {'class':t.ttl===o[0]?'on':''}, [o[1]]);
+			b.addEventListener('click', function(){ t.ttl=o[0]; t.token=''; paintTrafficControl(); });
+			segTTL.appendChild(b);
+		});
+		fldTTL.appendChild(segTTL); limitCard.appendChild(fldTTL);
+	} else {
+		limitCard.appendChild(E2('div', {'class':'ns-hint', style:'margin:-4px 0 12px'}, ['长期策略持续生效，直到手动撤销；不设自动到期。']));
+	}
+
+	var rateRow = E2('div', {'class':'ns-tc-fld-row'});
+	[['上行限速','up',t.up],['下行限速','down',t.down]].forEach(function(x){
+		var f = E2('div', {'class':'ns-tc-fld'});
+		f.appendChild(E2('label', {}, [x[0]]));
+		var u = E2('div', {'class':'ns-tc-unit'});
+		var inp = E2('input', {'class':'ns-in', type:'number', min:'1', max:'1000', value:String(x[2])});
+		inp.addEventListener('input', function(){ t[x[1]] = Number(inp.value)||0; t.token=''; });
+		u.appendChild(inp); u.appendChild(E2('span', {}, ['Mbps']));
+		f.appendChild(u); rateRow.appendChild(f);
+	});
+	limitCard.appendChild(rateRow);
+
+	var actions = E2('div', {'class':'ns-tc-actions'});
+	var ba = E2('button', {'class':'ns-btn primary'}, ['应用限流']);
+	ba.addEventListener('click', function(){ tcApply(); });
+	actions.appendChild(ba);
+	limitCard.appendChild(actions);
+	if (t.msg) limitCard.appendChild(tcMsg(t.msg, !!t.msgErr));
+	colR.appendChild(limitCard);
+
+	// ===== 左列底部：已生效策略 =====
+	var polCard = E2('div', {'class':'ns-card'});
+	polCard.appendChild(E2('h3', {}, ['已生效的限流策略', E2('span', {'class':'ns-tag'}, ['临时倒计时自动撤销 · 长期手动撤销'])]));
+	if (t.err) polCard.appendChild(tcMsg('读取策略失败：'+t.err, true));
+	if (!t.rules.length) {
+		polCard.appendChild(E2('div', {'class':'ns-hint'}, ['当前无生效的限流策略（临时与长期都会显示在这里）。']));
+	} else {
+		t.rules.forEach(function(r){
+			var long = r.mode === 'long';
+			var p = E2('div', {'class':'ns-tc-policy'+(long?' long':'')});
+			p.appendChild(E2('div', {'class':'ico'}, [long?'∞':'↓']));
+			var body = E2('div', {'class':'body'});
+			var l1 = E2('div', {'class':'l1'});
+			l1.appendChild(document.createTextNode(r.ip+' '));
+			l1.appendChild(E2('span', {'class':'ns-tc-pill'+(long?' long':'')}, [long?'长期有效':'临时']));
+			body.appendChild(l1);
+			body.appendChild(E2('div', {'class':'l2'}, [
+				'上行 ≤ '+r.up_mbps+' Mbps · 下行 ≤ '+r.down_mbps+' Mbps · qdisc cake + flower/police · 出口 '+(r.iface||'—')
+			]));
+			p.appendChild(body);
+			p.appendChild(E2('div', {'class':'ns-tc-left'+(long?' long':'')}, [long?'长期有效 · 仅手动撤销':tcLeft(r.left)]));
+			var rv = E2('button', {'class':'ns-btn warn', style:'padding:4px 9px;font-size:10px'}, ['撤销']);
+			rv.addEventListener('click', (function(ip){ return function(){ tcRevokeStart(ip); }; })(r.ip));
+			p.appendChild(rv);
+			polCard.appendChild(p);
+		});
+	}
+	colL.appendChild(polCard);
+
+	main.appendChild(colL);
+	main.appendChild(colR);
+	wrap.appendChild(main);
+	host.appendChild(wrap);
+	// 倒计时每秒刷新（只更新文本，不重绘整页）。
+	clearInterval(S.tc.timer);
+	S.tc.timer = setInterval(function(){ tcTickCountdown(); }, 1000);
+}
+
+// 倒计时：只改 .ns-tc-left 文本，避免整页重绘打断输入。
+function tcTickCountdown() {
+	if (S.tab !== 'tc') return;
+	var cards = S.body.querySelectorAll('.ns-tc-policy');
+	var rules = S.tc.rules.slice().sort(function(a,b){ return a.ip < b.ip ? -1 : a.ip > b.ip ? 1 : 0; });
+	for (var i=0;i<cards.length;i++) {
+		var r = rules[i]; if (!r || r.mode==='long') continue;
+		var el = cards[i].querySelector('.ns-tc-left');
+		if (el) el.textContent = tcLeft(r.left);
+		if (r.left > 0) r.left--;
+	}
+}
+
+// ---- 全局带宽整形：预览 / 应用 / 回滚（文件 token 两阶段）----
+function qosCheck() {
+	var q = S.tc.qos;
+	if (!q.iface) return '请选择 WAN 出口';
+	if (!q.up || !q.down || q.up<1 || q.down<1 || q.up>1000 || q.down>1000) return '总带宽必须在 1-1000 Mbps';
+	return '';
+}
+// 全局带宽整形：一次点击完成「预览取令牌 → 确认写入」，用户无感；后端保留备份/回滚/审计。
+function qosApply() {
+	var q = S.tc.qos;
+	var err = qosCheck();
+	if (err) { q.msg=err; q.msgErr=true; paintTrafficControl(); return; }
+	q.msg='正在应用全局整形…'; q.msgErr=false; paintTrafficControl();
+	RPC.qsta(q.iface, q.up, q.down, q.token||'').then(function(r){
+		if (r && r.success && r.need_confirm) {
+			q.token = r.confirm_token || '';
+			// 静默二次确认：自动带令牌再提交一次，用户无需再点。
+			return RPC.qsta(q.iface, q.up, q.down, q.token);
+		}
+		return r;
+	}).then(function(r){
+		if (r && r.success && r.applied) {
+			q.token=''; q.on=true;
+			q.msg='已应用全局整形：↑'+q.up+' ↓'+q.down+' Mbps（备份 '+r.backup+'）。'; q.msgErr=false;
+			loadQoS(); paintTrafficControl();
+		} else { q.msg=(r && r.error)||'应用失败'; q.msgErr=true; q.token=''; paintTrafficControl(); }
+	}).catch(function(e){ q.msg='应用调用失败：'+String(e); q.msgErr=true; q.token=''; paintTrafficControl(); });
+}
+function qosRollback() {
+	var q = S.tc.qos;
+	q.msg='正在回滚…'; q.msgErr=false; paintTrafficControl();
+	RPC.qstr('', q.token||'').then(function(r){
+		if (r && r.success && r.need_confirm) {
+			q.token = r.confirm_token || '';
+			return RPC.qstr('', q.token);
+		}
+		return r;
+	}).then(function(r){
+		if (r && r.success && r.rolled_back) {
+			q.token=''; q.on=false;
+			q.msg='已回滚到未设限状态，CAKE 继续按流公平运行。'; q.msgErr=false;
+			loadQoS(); paintTrafficControl();
+		} else { q.msg=(r && r.error)||'回滚失败'; q.msgErr=true; q.token=''; paintTrafficControl(); }
+	}).catch(function(e){ q.msg='回滚调用失败：'+String(e); q.msgErr=true; q.token=''; paintTrafficControl(); });
+}
+
+// 按 IP 限流：一次点击完成「预览取令牌 → 确认写入」，用户无感。
+function tcApply() {
+	var t = S.tc;
+	if (!isIPv4(t.ip)) { t.msg='请填写合法的目标 IPv4（点设备行自动填入真实 IP，或手动输入）。'; t.msgErr=true; paintTrafficControl(); return; }
+	if (!t.up || !t.down || t.up<1 || t.down<1 || t.up>1000 || t.down>1000) { t.msg='限速值必须在 1-1000 Mbps。'; t.msgErr=true; paintTrafficControl(); return; }
+	t.msg='正在应用限流…'; t.msgErr=false; paintTrafficControl();
+	RPC.ipl_a(t.ip, t.up, t.down, t.mode, t.mode==='temp'?t.ttl:0, t.token||'').then(function(r){
+		if (r && r.success && r.need_confirm) {
+			t.token = r.confirm_token || '';
+			return RPC.ipl_a(t.ip, t.up, t.down, t.mode, t.mode==='temp'?t.ttl:0, t.token);
+		}
+		return r;
+	}).then(function(r){
+		if (r && r.success && r.applied) {
+			t.token=''; t.msg='已对 '+t.ip+' 应用'+(t.mode==='long'?'长期':'临时')+'限流：↑'+t.up+' ↓'+t.down+' Mbps。'; t.msgErr=false;
+			loadIPLimit(); paintTrafficControl();
+		} else { t.msg=(r && r.error)||'应用失败'; t.msgErr=true; t.token=''; paintTrafficControl(); }
+	}).catch(function(e){ t.msg='应用调用失败：'+String(e); t.msgErr=true; t.token=''; paintTrafficControl(); });
+}
+function tcRevokeStart(ip) {
+	var t = S.tc;
+	RPC.ipl_r(ip, t.token||'').then(function(r){
+		if (r && r.success && r.need_confirm) {
+			t.token = r.confirm_token || '';
+			return RPC.ipl_r(ip, t.token);
+		}
+		return r;
+	}).then(function(r){
+		if (r && r.success && r.revoked) {
+			t.token=''; t.msg='已撤销 '+ip+' 的限流策略。'; t.msgErr=false; loadIPLimit(); paintTrafficControl();
+		} else { t.msg=(r&&r.error)||'撤销失败'; t.msgErr=true; t.token=''; paintTrafficControl(); }
+	}).catch(function(e){ t.msg='撤销调用失败：'+String(e); t.msgErr=true; t.token=''; paintTrafficControl(); });
+}
+
 function paintAudit() {
 	S.body.innerHTML = '';
 	var q = S.q || {}, ag = q.aggregates || {};
@@ -1034,7 +1511,7 @@ function wizardMode(c) {
 
 function wizardCaps(c) {
 	CAPS.forEach(function(cap){
-		var k = cap[0], dis = k === 'ai_write';
+		var k = cap[0], dis = false;
 		var r = E2('div', {'class':'ns-check'});
 		r.appendChild(E2('div', {}, [esc(cap[1])]));
 		r.appendChild(E2('div', {'class':'src'}, [dis ? '未开放' : '可覆盖']));
@@ -1202,7 +1679,7 @@ function paintConfig() {
 	cb.appendChild(E2('h4', {}, ['能力开关']));
 	var caps = E2('div', {'class':'ns-caps'});
 	CAPS.forEach(function(cap){
-		var k = cap[0], dis = k === 'ai_write';
+		var k = cap[0], dis = false;
 		var r = E2('div', {'class':'ns-cap'});
 		var tx = E2('div', {'class':'tx'});
 		tx.appendChild(E2('div', {'class':'nm'}, [esc(cap[1])]));
@@ -1246,7 +1723,7 @@ function paintConfig() {
 	again.addEventListener('click', function(){ S.wiz.step = 1; S.wiz.done = false; S.wiz.rerun = true; S.wiz.token = ''; S.wiz.patch = {}; S.wizSaveMsg = ''; setTab('wizard'); });
 	var acts = E2('div', {'class':'ns-actions ns-cfg-foot'});
 	acts.appendChild(save); acts.appendChild(again); acts.appendChild(out);
-	acts.appendChild(E2('div', {'class':'ns-foot-note'}, ['本页 write / ai_write 恒为 0 且灰显；V0.2 的 QoS 调控走 MCP 受控工具（干跑 + 确认 + 回滚）。全员上网行为日志，只存本地不上传；管理员应告知成员。']));
+	acts.appendChild(E2('div', {'class':'ns-foot-note'}, ['写操作（全局带宽整形 / 按 IP 限流）在「流量调度」页直接设置，自动备份、失败回滚、全程审计；写权限由 MCP 独立令牌白名单控制。全员上网行为日志，只存本地不上传；管理员应告知成员。']));
 	S.body.appendChild(acts);
 }
 

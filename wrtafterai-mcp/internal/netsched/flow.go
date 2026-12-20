@@ -2,6 +2,7 @@ package netsched
 
 import (
 	"context"
+	"net"
 	"os"
 	"sort"
 	"strings"
@@ -34,9 +35,10 @@ type FlowNode struct {
 	Conns       int     `json:"conns"`
 	FilterField string  `json:"filter_field,omitempty"`
 	FilterKey   string  `json:"filter_key,omitempty"`
-	Sub         string  `json:"sub,omitempty"` // 节点内第二行固定徽标槽，不与连线标签争位置
-	Stage       int     `json:"stage"`         // 0 客户端 1 LAN 入端口 2 路径判定 3 出口/链 4 目的
-	Dev         string  `json:"dev,omitempty"` // 客户端节点关联的源地址，供 hover 聚焦
+	Sub         string  `json:"sub,omitempty"`    // 节点内第二行固定徽标槽，不与连线标签争位置
+	Stage       int     `json:"stage"`            // 0 客户端 1 LAN 入端口 2 路径判定 3 出口/链 4 目的
+	Dev         string  `json:"dev,omitempty"`    // 客户端节点关联的主机名/标识，供 hover 聚焦
+	IP          string  `json:"dev_ip,omitempty"` // 客户端真实 IPv4（与主机名分离），供按 IP 限流使用
 }
 
 type FlowLink struct {
@@ -377,6 +379,7 @@ func FlowView(ctx context.Context, c Config, rng string) map[string]any {
 	nodes := []FlowNode{}
 	links := []FlowLink{}
 	byDev := map[string]*flowStat{}
+	devIPByName := devIPIndex(rows) // 设备名(主机名) → 真实 IPv4，供按 IP 限流
 	byPath := map[string]*flowStat{}
 	byEgress := map[string]*flowStat{}
 	byPathEgress := map[string]*flowStat{}
@@ -421,6 +424,7 @@ func FlowView(ctx context.Context, c Config, rng string) map[string]any {
 	for _, dv := range top {
 		nodes = append(nodes, FlowNode{
 			ID: "dev:" + dv.Name, Label: dv.Name, Kind: "device", Stage: 0, Dev: dv.Name,
+			IP:   devIPByName[dv.Name],
 			Size: 1 + int(dv.Value/10), Color: colorKnown,
 			Bytes: dv.Value, Conns: dv.Count, FilterField: "dev", FilterKey: dv.Name,
 		})
@@ -656,6 +660,34 @@ func FlowView(ctx context.Context, c Config, rng string) map[string]any {
 		"note":   "捕获率受采集频率限制，不构成完整流量审计；线宽只编码吞吐，DNS/推送类直连连接多、字节小，线条细但保留出口与目的节点；fake-ip 流量标「代理路径 · 真实目的地未知」",
 		"at":     now,
 	}
+}
+
+// devIPIndex 建立「设备名(主机名) → 真实 IPv4」映射，供按 IP 限流使用。
+// 只收录合法单播 IPv4：DHCP 主机名可能是任意字符串，绝不能把它当作限速目标。
+func devIPIndex(rows []ConnEvent) map[string]string {
+	out := map[string]string{}
+	for _, e := range rows {
+		if e.DevIP == "" {
+			continue
+		}
+		ip := net.ParseIP(e.DevIP)
+		if ip == nil || ip.To4() == nil {
+			continue
+		}
+		v4 := ip.To4()
+		if v4[0] == 0 || v4[0] >= 224 || v4[0] == 127 {
+			continue
+		}
+		name := e.Dev
+		if name == "" {
+			name = e.DevIP
+		}
+		if name == "" || out[name] != "" {
+			continue
+		}
+		out[name] = e.DevIP
+	}
+	return out
 }
 
 func addStat(m map[string]*flowStat, k string, mb float64) {

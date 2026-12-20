@@ -77,6 +77,32 @@ func Cmd(args []string) {
 		emit(ConfigSet(ctx, c, str("token"), patch, secret))
 	case "wizard_apply":
 		emit(WizardApply(ctx, c, str("token"), obj("payload")))
+	case "ip_limit_status":
+		emit(ipLimitStatus(ctx))
+	case "ip_limit_preview":
+		emit(ipLimitPreview(ctx, ipLimitInput{
+			IP: str("ip"), UpMbps: i("up_mbps", 0), DownMbps: i("down_mbps", 0),
+			Mode: str("mode"), TTL: i("ttl", 0),
+		}))
+	case "ip_limit_apply":
+		emit(ipLimitApply(ctx, ipLimitInput{
+			IP: str("ip"), UpMbps: i("up_mbps", 0), DownMbps: i("down_mbps", 0),
+			Mode: str("mode"), TTL: i("ttl", 0), Token: str("token"),
+		}))
+	case "ip_limit_revoke":
+		emit(ipLimitRevoke(ctx, str("ip"), str("token")))
+	case "qos_status":
+		emit(qosStatus(ctx))
+	case "qos_preview":
+		emit(qosPreview(ctx, qosInput{
+			Interface: str("interface"), UpMbps: i("up_mbps", 0), DownMbps: i("down_mbps", 0),
+		}))
+	case "qos_apply":
+		emit(qosApply(ctx, qosInput{
+			Interface: str("interface"), UpMbps: i("up_mbps", 0), DownMbps: i("down_mbps", 0), Token: str("token"),
+		}))
+	case "qos_rollback":
+		emit(qosRollback(ctx, qosRollbackInput{Backup: str("backup"), Token: str("token")}))
 	default:
 		emit(map[string]any{"success": false, "error": "未知 netsched 子命令：" + cmd})
 	}

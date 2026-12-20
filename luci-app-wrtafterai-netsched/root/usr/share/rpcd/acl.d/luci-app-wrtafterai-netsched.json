@@ -9,7 +9,9 @@
           "flow_view",
           "query",
           "ai_context",
-          "config_get"
+          "config_get",
+          "ip_limit_status",
+          "qos_status"
         ]
       },
       "uci": [
@@ -20,7 +22,13 @@
       "ubus": {
         "wrtafterai_netsched": [
           "config_set",
-          "wizard_apply"
+          "wizard_apply",
+          "ip_limit_preview",
+          "ip_limit_apply",
+          "ip_limit_revoke",
+          "qos_preview",
+          "qos_apply",
+          "qos_rollback"
         ]
       },
       "uci": [

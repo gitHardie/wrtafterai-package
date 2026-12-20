@@ -12,7 +12,7 @@ WrtAfterAI 固件的插件仓库（feed）：定期同步一批第三方插件�
 | --- | --- | --- | --- |
 | `luci-theme-wrtafterai` | 0.3.7 | Quiet Intelligence LuCI 主题（独立设计体系） | 选中，可选 |
 | `wrtafterai-mcp` | 0.3.0 | 路由器 MCP 服务与多平台通用 Skill 包（55 工具） | 选中 |
-| `luci-app-wrtafterai-netsched` | 0.2.0 | 「网络 → 网络调度」流量面板、全链路回溯审计与受控 QoS 调控 | 选中 |
+| `luci-app-wrtafterai-netsched` | 0.2.4 | 「网络 → 网络调度」流量面板、全链路回溯审计与流量调度（全局 CAKE 整形 + 按 IP 临时 / 长期限流） | 选中 |
 | `luci-app-wrtafterai-aigw` | 0.1.18 | 「服务 → AI 网关」一页式部署向导 | 选中，可选 |
 
 主题是标准可选包：从编译配置里去掉不影响 LuCI 与 Hub；安装时不抢默认主题，出厂默认由固件仓配置决定；已装设备可在 LuCI「系统 → 语言与界面」随时切换。设计说明见[官网文档](https://wrt.afterai.tech/docs/05-theme.md)。
