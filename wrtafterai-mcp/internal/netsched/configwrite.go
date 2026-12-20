@@ -222,6 +222,13 @@ func ConfigSet(ctx context.Context, c Config, token string, patchIn map[string]a
 	if err != nil {
 		return map[string]any{"success": false, "error": err.Error()}
 	}
+	// 用户没改任何项时点「应用配置」是正常操作，不该发令牌再在确认时失败。
+	if len(patch) == 0 {
+		return map[string]any{
+			"success": true, "applied": 0, "need_confirm": false,
+			"note": "没有需要保存的更改",
+		}
+	}
 	if token == "" {
 		t, err := issueToken("config_set", patch)
 		if err != nil {
@@ -280,13 +287,25 @@ func WizardApply(ctx context.Context, c Config, token string, payload map[string
 	if err := consumeToken("wizard_apply", token, patch); err != nil {
 		return map[string]any{"success": false, "error": err.Error()}
 	}
-	if _, err := applyPatch(ctx, patch); err != nil {
-		return map[string]any{"success": false, "error": err.Error()}
+	// 向导可以一项都不改（全部用默认值），但仍要完成向导、写入 wizard_done，
+	// 否则每次打开插件都会重新被赶回向导。
+	if len(patch) > 0 {
+		if _, err := applyPatch(ctx, patch); err != nil {
+			return map[string]any{"success": false, "error": err.Error()}
+		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, _ = backend.Run(ctx, 3*time.Second, "uci", "-q", "set", UCIConfig+".main.wizard_done=1")
-	_, _ = backend.Run(ctx, 3*time.Second, "uci", "-q", "set", UCIConfig+".main.wizard_at="+now)
-	_, _ = backend.Run(ctx, 3*time.Second, "uci", "-q", "commit", UCIConfig)
+	for _, kv := range []string{
+		UCIConfig + ".main.wizard_done=1",
+		UCIConfig + ".main.wizard_at=" + now,
+	} {
+		if _, err := backend.Run(ctx, 3*time.Second, "uci", "-q", "set", kv); err != nil {
+			return map[string]any{"success": false, "error": "向导标记写入失败：" + err.Error()}
+		}
+	}
+	if _, err := backend.Run(ctx, 3*time.Second, "uci", "-q", "commit", UCIConfig); err != nil {
+		return map[string]any{"success": false, "error": "向导标记提交失败：" + err.Error()}
+	}
 	// manual 模式的 secret 只写 600 权限文件，不进 UCI、不进返回、不进日志。
 	secretSet := false
 	if sm, ok := payload["secret_mode"]; ok && toString(sm) == "manual" {

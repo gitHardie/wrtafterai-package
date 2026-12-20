@@ -1,6 +1,6 @@
 # MCP 工具完整参考
 
-共 **48 个工具**：31 个只读（`readonly` token 可用），17 个受控写（需要 `write` token + 二次确认）。
+共 **52 个工具**：35 个只读（`readonly` token 可用），17 个受控写（需要 `write` token + 二次确认）。
 工具名前缀 `router.`，参数以 JSON 对象传入。无参工具直接传 `{}`。
 
 所有写工具共享三个参数：
@@ -130,6 +130,18 @@
 `router.docker_deploy_app` 的护栏：只接受模板 id，不接受任意镜像或任意 docker 参数；数据目录在系统分区时直接拒绝；
 端口占用会拒绝；旧容器改名保留以便失败恢复；事务超时 900 秒由 watchdog 自动回滚。
 Docker 是固件编译依赖，工具**不会执行 apk add**。请求经过新 API 网关才有真实 Token 用量与成本数据。
+
+## 网络调度诊断（只读，4 个）
+
+| 工具 | 参数 | 用途 |
+| --- | --- | --- |
+| `router.net_diagnose` | `target?: string`, `scope?: string`, `phase?: string` | 基于连接事件证据的分阶段诊断，返回事实（observations）/ 推断（hypotheses）/ 未知（unknowns）/ 建议（recommendations）；允许得出「不需要调控」 |
+| `router.net_paths` | 无参 | 当前可判定路径：运行模式、动态枚举的 WAN 出口列表、降级理由 |
+| `router.net_flow_view` | `range?: string`（10min/1h/6h/24h/7d） | 与 LuCI 面板共用的一次性聚合视图：节点、连线、指标、事件 |
+| `router.net_events` | `filters?: object`, `limit?: int`（≤200） | 回溯查询历史连接事件：哪台设备访问过哪个域名、命中哪条规则/链/出口、上下行字节 |
+
+这 4 个工具与「网络 → 网络调度」页面共用同一份连接事件证据。V0.1 全部只读，不执行任何流量调控或 QoS 写入；
+短连接可能漏采，`note` 字段会说明捕获率限制，不要声称「完整流量审计」。
 
 ## 参数示例
 

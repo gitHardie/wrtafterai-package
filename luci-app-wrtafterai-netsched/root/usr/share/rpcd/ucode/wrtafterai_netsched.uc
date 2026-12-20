@@ -23,8 +23,9 @@ function shell_quote(s) {
 	return "'" + replace(s, "'", "'\\''") + "'";
 }
 
+// 2>&1 捕获后端 stderr（Go panic / init 失败等），不允许静默丢弃后只报「未知错误」。
 function run(command) {
-	let p = popen(command, 'r');
+	let p = popen(command + ' 2>&1', 'r');
 	if (!p)
 		return { code: -1, out: '' };
 	let out = '';
@@ -33,21 +34,28 @@ function run(command) {
 	return { code: p.close(), out: trim(out) };
 }
 
+function excerpt(s) {
+	if (s == '') return '无输出';
+	return length(s) > 300 ? substr(s, 0, 300) + '…' : s;
+}
+
 // 固定命令 + 单个 JSON 参数；不拼任意路径、不开放任意命令。
+// 注意 ucode 的 json() 只做解析，序列化必须用 sprintf('%J', obj)；
+// 用 json(obj) 会抛异常，rpcd 转 UBUS_STATUS_UNKNOWN_ERROR(9)，前端只看到「未知错误」。
 function backend(cmd, args) {
 	let c = BACKEND + ' netsched ' + shell_quote(cmd);
 	if (args != null)
-		c += ' ' + shell_quote(json(args));
+		c += ' ' + shell_quote(sprintf('%J', args));
 	let r = run(c);
 	if (r.code != 0)
-		return fail('netsched ' + cmd + ' 执行失败：' + (r.out != '' ? r.out : '无输出'));
+		return fail('netsched ' + cmd + ' 执行失败（exit ' + r.code + '）：' + excerpt(r.out));
 	if (r.out == '')
 		return fail('netsched ' + cmd + ' 无返回数据');
 	let obj;
 	try { obj = json(r.out); }
-	catch (e) { return fail('netsched ' + cmd + ' 返回不是合法 JSON'); }
+	catch (e) { return fail('netsched ' + cmd + ' 返回不是合法 JSON：' + excerpt(r.out)); }
 	if (type(obj) != 'object')
-		return fail('netsched ' + cmd + ' 返回格式错误');
+		return fail('netsched ' + cmd + ' 返回格式错误：' + excerpt(r.out));
 	return obj;
 }
 
@@ -74,7 +82,12 @@ const methods = {};
 
 // ---- 只读 ----
 methods.detect = {
-	call: function() { return backend('detect'); }
+	args: { fresh: 32 },
+	call: function(req) {
+		let a = req.args || {};
+		if (!valid_int(a.fresh, 0, 1)) return fail('fresh 参数非法');
+		return backend('detect', { fresh: int(a.fresh || 0) });
+	}
 };
 
 methods.status = {

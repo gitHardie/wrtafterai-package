@@ -53,7 +53,11 @@ func Cmd(args []string) {
 
 	switch cmd {
 	case "detect":
-		emit(Detect(ctx, c))
+		if i("fresh", 0) > 0 {
+			emit(DetectFresh(ctx, c))
+		} else {
+			emit(DetectCached(ctx, c))
+		}
 	case "status":
 		emit(Status(ctx, c))
 	case "flow_view":

@@ -3,7 +3,7 @@
 # WrtAfterAI 网络调度 - 全链路观测与回溯审计（V0.1 只读，无任何调控写能力）
 include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-wrtafterai-netsched
-PKG_VERSION:=0.1.0
+PKG_VERSION:=0.1.10
 PKG_RELEASE:=1
 PKG_MAINTAINER:=gitHardie <gitHardie@users.noreply.github.com>
 PKG_LICENSE:=MIT

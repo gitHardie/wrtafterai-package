@@ -24,7 +24,7 @@ const (
 	// SecretFile 仅在 secret_mode=manual 时生成（600）。
 	SecretFile = "/etc/wrtafterai/netsched/api.secret"
 	// Version 与 LuCI 包 PKG_VERSION 对齐。
-	Version = "0.1.0"
+	Version = "0.1.10"
 )
 
 // APIReadonly 是硬编码的只读接口白名单（不可配置、不可编辑）。

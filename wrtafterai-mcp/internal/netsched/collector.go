@@ -112,8 +112,12 @@ func (c *Collector) tick(ctx context.Context, cfg Config) {
 			if cn.RulePay != "" {
 				a.ev.RulePay = cn.RulePay
 			}
-			if len(cn.Chains) > 0 {
-				a.ev.Chains = cn.Chains
+			// 首轮常只有空 chains、后几轮才带规则链；路径与出口必须随证据重算，
+			// 否则连接关闭时仍留 unknown（真机实测约 1/3 事件因此丢路径）。
+			if len(cn.Chains) > 0 && !sameStrings(cn.Chains, a.ev.Chains) {
+				a.ev.Chains = append([]string(nil), cn.Chains...)
+				a.ev.Unknowns = dropUnknown(a.ev.Unknowns, "chains")
+				applyChainPath(&a.ev, d, cn)
 			}
 		}
 	}
@@ -345,19 +349,8 @@ func buildEvent(ctx context.Context, cfg Config, d DetectResult, cn Connection, 
 		addUnknown(&e, "destination_ip")
 	}
 
+	applyChainPath(&e, d, cn)
 	switch d.Mode {
-	case "full":
-		if len(cn.Chains) > 0 {
-			last := cn.Chains[len(cn.Chains)-1]
-			e.Egress = last
-			if last == "DIRECT" {
-				e.Path = "direct"
-			} else {
-				e.Path = "openclash"
-			}
-		} else {
-			addUnknown(&e, "chains")
-		}
 	case "multiwan":
 		if !cfg.MultiWAN {
 			addUnknown(&e, "egress_disabled")
@@ -368,9 +361,56 @@ func buildEvent(ctx context.Context, cfg Config, d DetectResult, cn Connection, 
 		} else {
 			addUnknown(&e, "egress")
 		}
-	default:
+	case "minimal":
 		addUnknown(&e, "path")
 	}
 	e.Conf = Confidence(&e)
 	return e
+}
+
+// applyChainPath 按 Mihomo /connections 的 chains 实际顺序判定路径与末跳。
+// chains[0] 是最终选中的节点或 DIRECT，chains[len-1] 是最外层策略组；
+// 早期取末位把「DIRECT,🎯 绕过代理,🍎 苹果服务」误判为代理链末跳「🍎 苹果服务」，
+// 导致真机 24h 5200 条事件里只有 3 条被判成直连、直连列长期为空（2026-12-19 实测）。
+func applyChainPath(e *ConnEvent, d DetectResult, cn Connection) {
+	if d.Mode != "full" {
+		return // multiwan 的出口由 egressFor 实测路由判定，minimal 明确标未知
+	}
+	chains := cn.Chains
+	if len(chains) == 0 {
+		e.Path, e.Egress = "unknown", ""
+		addUnknown(e, "chains")
+		return
+	}
+	hop := chains[0]
+	e.Egress = hop
+	if hop == "DIRECT" {
+		e.Path = "direct"
+	} else {
+		e.Path = "openclash"
+	}
+	e.Chains = append([]string(nil), chains...)
+	e.Unknowns = dropUnknown(e.Unknowns, "chains")
+}
+
+func sameStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func dropUnknown(u []string, s string) []string {
+	out := u[:0]
+	for _, x := range u {
+		if x != s {
+			out = append(out, x)
+		}
+	}
+	return out
 }

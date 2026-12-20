@@ -34,7 +34,7 @@ wrtafterai-mcp token revoke alice          # 吊销
 ```
 
 - 名称只能是字母、数字、下划线（UCI 节名限制），不能叫 `server`
-- **readonly**：31 个只读工具（接口/WAN/无线/客户端/流量/DHCP/防火墙/日志/SMART）
+- **readonly**：35 个只读工具（接口/WAN/无线/客户端/流量/DHCP/防火墙/日志/SMART/网络调度诊断）
 - **write**：另含 17 个受控写工具（服务/网络/WiFi/租约/转发/DNS/主机名/UCI 白名单/磁盘挂载），
   服务端强制白名单 + 干跑预览 + 二次确认 + 自动备份，不提供任意 shell
 - 连续 5 次认证失败自动锁定 15 分钟；所有调用进审计日志
@@ -60,7 +60,7 @@ wrtafterai-mcp setup --domain wrt.afterai
 
 完成：server 段检查 → 域名解析 → 接入卡片打印（不生成 token）。
 
-## 工具清单（48 个：31 只读 + 17 受控写）
+## 工具清单（52 个：35 只读 + 17 受控写）
 
 **核心网络与设备**
 
@@ -123,6 +123,11 @@ wrtafterai-mcp setup --domain wrt.afterai
 所有写工具第一次调用只返回 `change_id` 与摘要；第二次带 `confirm=true` 才执行，`change_id` 5 分钟有效且只用一次。
 不提供任意 shell、任意 uci、reboot、格式化或 apk 增删。
 
+**网络调度只读域（V0.1 新增 4 个）**：`router.net_diagnose`（分阶段诊断，事实 / 假设 / 未知分层）、
+`router.net_paths`（出口、路径与规则链语义，N 个 WAN 动态枚举）、
+`router.net_flow_view`（动态流向数据）、`router.net_events`（回溯事件查询）。
+与 LuCI「网络 → 网络调度」共用同一份连接事件证据，不提供流量调控写入。
+
 ## 传输模式
 
 - **HTTP（默认）**：`wrtafterai-mcp serve`，Streamable HTTP + Bearer 认证，供局域网/隧道接入
@@ -137,8 +142,8 @@ wrtafterai-mcp setup --domain wrt.afterai
 - 一键生成密钥（只读 / 读写，名称可留空自动生成），**完整密钥仅显示一次**，列表只展示脱敏值
 - 吊销密钥、重启服务
 - 修改监听地址、域名、审计路径、启用开关并保存
-- 下载**多平台通用 Skill 包**（WorkBuddy / Claude Code / Coze / 通用 MCP 客户端），
-  内含 SKILL.md、48 个工具清单、配置示例与 token 安全说明
+- 下载**多平台通用 Skill 包** `wrtafterai-mcp-skill-0.3.0.zip`（WorkBuddy / Claude Code / Coze / 通用 MCP 客户端），
+  内含 SKILL.md、52 个工具清单、配置示例与 token 安全说明；文件名由 `tools/versions.json` 统一给出
 
 默认没有密钥。面板生成时默认 write（可改 readonly），生成后立即写入 UCI 并对运行中的服务生效，刷新页面即可看到脱敏项。
 
