@@ -33,10 +33,11 @@ var (
 	sectionRE     = regexp.MustCompile(`^[A-Za-z0-9_@\[\]-]+$`)
 )
 
+// 与固件 /etc/init.d/ 中实际存在的服务名对齐（tailscale 而非 tailscaled）。
 var serviceWhitelist = map[string]bool{
 	"dnsmasq": true, "network": true, "firewall": true, "wifi": true,
-	"tailscaled": true, "dockerd": true, "nlbwmon": true, "dropbear": true,
-	"uhttpd": true, "sysntpd": true, "rsyslog": true, "logrotate": true,
+	"tailscale": true, "dockerd": true, "nlbwmon": true, "dropbear": true,
+	"uhttpd": true, "sysntpd": true, "rsyslog": true,
 }
 
 var serviceActions = map[string]bool{
@@ -175,7 +176,11 @@ func serviceControlHandler(ctx context.Context, req *mcp.CallToolRequest, in ser
 		}
 		return nil, writeOutput{Message: "wifi " + p.Action + " done"}, nil
 	}
-	if _, err := backend.Run(ctx, 20*time.Second, "/etc/init.d/"+p.Service, p.Action); err != nil {
+	initPath := "/etc/init.d/" + p.Service
+	if _, err := os.Stat(initPath); err != nil {
+		return nil, writeOutput{}, &simpleError{"服务脚本不存在: " + initPath + "（当前固件未安装该服务）"}
+	}
+	if _, err := backend.Run(ctx, 20*time.Second, initPath, p.Action); err != nil {
 		return nil, writeOutput{}, &simpleError{"服务操作失败: " + briefErr(err)}
 	}
 	return nil, writeOutput{Message: p.Service + " " + p.Action + " done"}, nil

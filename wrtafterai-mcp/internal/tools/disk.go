@@ -25,28 +25,11 @@ type diskListOutput struct {
 
 func diskListHandler(ctx context.Context, req *mcp.CallToolRequest, in diskListInput) (*mcp.CallToolResult, diskListOutput, error) {
 	out := diskListOutput{Devices: []map[string]string{}}
-	raw, err := backend.Run(ctx, 8*time.Second, "lsblk", "-o", "NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT")
+	// 必须用 -r -p -n：OpenWrt 的 lsblk 默认输出带 ├─/└─ 树形前缀，
+	// 直接拼 /dev/<name> 会得到 /dev/└─sda1 这类非法路径；-p 输出完整设备路径。
+	raw, err := backend.Run(ctx, 8*time.Second, "lsblk", "-nrpo", "NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT")
 	if err == nil {
-		for _, line := range strings.Split(raw, "\n")[1:] {
-			f := strings.Fields(line)
-			if len(f) == 0 {
-				continue
-			}
-			item := map[string]string{"name": f[0]}
-			if len(f) > 1 {
-				item["size"] = f[1]
-			}
-			if len(f) > 2 {
-				item["type"] = f[2]
-			}
-			if len(f) > 3 && f[3] != "" {
-				item["fstype"] = f[3]
-			}
-			if len(f) > 4 {
-				item["mountpoint"] = f[4]
-			}
-			out.Devices = append(out.Devices, item)
-		}
+		out.Devices = parseLsblkRaw(raw)
 		return nil, out, nil
 	}
 
@@ -64,6 +47,32 @@ func diskListHandler(ctx context.Context, req *mcp.CallToolRequest, in diskListI
 	}
 	out.Note = "lsblk 不可用，已从 /proc/partitions 降级读取，文件系统与挂载点未知"
 	return nil, out, nil
+}
+
+// parseLsblkRaw 解析 `lsblk -nrpo NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT` 的无表头原始输出。
+// NAME 为 /dev/... 完整路径，去掉前缀后与既有 name 字段语义一致；按列位置取值，
+// 尾部 MOUNTPOINT 为空时字段数会不足 5，不应按 strings.Fields 的整体长度做列偏移。
+func parseLsblkRaw(raw string) []map[string]string {
+	devices := []map[string]string{}
+	for _, line := range strings.Split(raw, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 3 {
+			continue
+		}
+		name := strings.TrimPrefix(f[0], "/dev/")
+		if name == "" || strings.ContainsAny(name, "├│└─") {
+			continue
+		}
+		item := map[string]string{"name": name, "size": f[1], "type": f[2]}
+		if len(f) > 3 {
+			item["fstype"] = f[3]
+		}
+		if len(f) > 4 {
+			item["mountpoint"] = f[4]
+		}
+		devices = append(devices, item)
+	}
+	return devices
 }
 
 type diskSmartInput struct {

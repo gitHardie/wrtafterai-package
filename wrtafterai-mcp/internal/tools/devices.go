@@ -107,7 +107,9 @@ func wirelessClientsHandler(ctx context.Context, req *mcp.CallToolRequest, in wi
 }
 
 func errNoWireless(err error) error {
-	return err
+	return &simpleError{
+		"无线接口不可用（未安装 iwinfo 或设备无无线网卡，x86 路由属正常）: " + briefErr(err),
+	}
 }
 
 // iwinfoDevices 解析 iwinfo 无参输出中的接口行（wlan*/phy* 开头）。
